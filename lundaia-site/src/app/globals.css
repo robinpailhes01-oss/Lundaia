@@ -1,0 +1,241 @@
+@import "tailwindcss";
+
+/*
+ * Google Fonts — Cormorant Garamond, Cinzel, Jost
+ * These three families are self-hosted via `next/font/google`
+ * (see src/app/layout.tsx) which injects the CSS variables
+ * --font-display / --font-label / --font-body below.
+ */
+
+:root {
+  /* ---------- Lundaïa palette ---------- */
+  --color-cream: #f7f2ea;
+  --color-sand: #ddd0b8;
+  --color-terra: #c26348;
+  --color-terra-deep: #9b4a34;
+  --color-gold: #b8892a;
+  --color-sage: #7d8f6e;
+  --color-brown: #7a5c3e;
+  --color-charcoal: #2c2420;
+  --color-warm: #fbf8f3;
+  --color-muted: #9b8070;
+  --color-ink: #1a1208;
+
+  /* Fonts — filled at runtime by next/font/google */
+  --font-display: "Cormorant Garamond", serif;
+  --font-label: "Cinzel", serif;
+  --font-body: "Jost", sans-serif;
+}
+
+/* Tailwind v4 — expose the palette + fonts to Tailwind utilities */
+@theme inline {
+  --color-cream: var(--color-cream);
+  --color-sand: var(--color-sand);
+  --color-terra: var(--color-terra);
+  --color-terra-deep: var(--color-terra-deep);
+  --color-gold: var(--color-gold);
+  --color-sage: var(--color-sage);
+  --color-brown: var(--color-brown);
+  --color-charcoal: var(--color-charcoal);
+  --color-warm: var(--color-warm);
+  --color-muted: var(--color-muted);
+  --color-ink: var(--color-ink);
+
+  --font-display: var(--font-display);
+  --font-label: var(--font-label);
+  --font-body: var(--font-body);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #f7f2ea;
+  color: #1a1208;
+  font-family: var(--font-body);
+  font-weight: 300;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: #1a1208;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+/* ============================================================
+   Utility classes — the Lundaïa design language
+   ============================================================ */
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  background: #c26348;
+  color: #f7f2ea;
+  font-family: var(--font-label);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding: 1.1rem 2.4rem;
+  border: 1px solid #c26348;
+  border-radius: 2px;
+  cursor: pointer;
+  transition:
+    background 0.4s ease,
+    border-color 0.4s ease,
+    transform 0.4s ease,
+    box-shadow 0.4s ease;
+}
+
+.btn-primary:hover {
+  background: #9b4a34;
+  border-color: #9b4a34;
+  transform: translateY(-1px);
+  box-shadow: 0 16px 40px -24px rgba(155, 74, 52, 0.55);
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  background: transparent;
+  color: #1a1208;
+  font-family: var(--font-label);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding: 1.1rem 2.4rem;
+  border: 1px solid #1a1208;
+  border-radius: 2px;
+  cursor: pointer;
+  transition:
+    background 0.4s ease,
+    color 0.4s ease,
+    transform 0.4s ease;
+}
+
+.btn-outline:hover {
+  background: #1a1208;
+  color: #f7f2ea;
+  transform: translateY(-1px);
+}
+
+.container-luxury {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 80px;
+  width: 100%;
+}
+
+@media (max-width: 1024px) {
+  .container-luxury {
+    padding-inline: 48px;
+  }
+}
+
+@media (max-width: 640px) {
+  .container-luxury {
+    padding-inline: 24px;
+  }
+}
+
+.section-padding {
+  padding-block: 120px;
+}
+
+@media (max-width: 1024px) {
+  .section-padding {
+    padding-block: 96px;
+  }
+}
+
+@media (max-width: 640px) {
+  .section-padding {
+    padding-block: 72px;
+  }
+}
+
+.section-label {
+  display: inline-block;
+  font-family: var(--font-label);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: #7a5c3e;
+}
+
+/* Optional display helpers used across the site */
+
+.display-xl {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(3rem, 7vw, 6rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+
+.display-lg {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(2.2rem, 4.2vw, 3.8rem);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.eyebrow {
+  font-family: var(--font-label);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: #7a5c3e;
+}
+
+::selection {
+  background: #c26348;
+  color: #f7f2ea;
+}
