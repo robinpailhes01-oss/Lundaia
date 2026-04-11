@@ -67,10 +67,17 @@ body {
   color: #1a1208;
   font-family: var(--font-body);
   font-weight: 300;
-  line-height: 1.65;
+  line-height: 1.8;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+
+.body-copy {
+  font-family: var(--font-body);
+  font-weight: 300;
+  line-height: 1.8;
+  color: #9b8070;
 }
 
 h1,
@@ -161,6 +168,107 @@ svg {
   background: #1a1208;
   color: #f7f2ea;
   transform: translateY(-1px);
+}
+
+/* White outline button (for dark backgrounds) */
+.btn-outline-white {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  background: transparent;
+  color: #f7f2ea;
+  font-family: var(--font-label);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding: 1.1rem 2.4rem;
+  border: 0.5px solid #f7f2ea;
+  border-radius: 2px;
+  cursor: pointer;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease,
+    transform 0.3s ease;
+}
+
+.btn-outline-white:hover {
+  background: #f7f2ea;
+  color: #2c2420;
+  transform: translateY(-1px);
+}
+
+/* Ghost link — underlined, Cinzel tiny caps */
+.link-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-label);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #1a1208;
+  padding-bottom: 4px;
+  border-bottom: 0.5px solid #1a1208;
+  transition:
+    color 0.3s ease,
+    border-color 0.3s ease,
+    transform 0.3s ease;
+}
+
+.link-ghost:hover {
+  color: #c26348;
+  border-color: #c26348;
+  transform: translateY(-1px);
+}
+
+/* Thin horizontal divider */
+.divider-luxury {
+  width: 40px;
+  height: 0;
+  border: 0;
+  border-top: 0.5px solid #ddd0b8;
+  margin: 40px auto;
+}
+
+/* Card / panel radii */
+.radius-card {
+  border-radius: 2px;
+}
+
+.radius-panel {
+  border-radius: 4px;
+}
+
+/* Tier badges */
+.badge-essentiel,
+.badge-signature,
+.badge-rituel {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-label);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  padding: 5px 11px;
+  border-radius: 2px;
+  border: 0.5px solid #ddd0b8;
+  background: #fbf8f3;
+  color: #7a5c3e;
+}
+
+.badge-signature {
+  color: #c26348;
+  border-color: #c26348;
+}
+
+.badge-rituel {
+  color: #b8892a;
+  border-color: #b8892a;
+  background: #fdfaf3;
 }
 
 .container-luxury {

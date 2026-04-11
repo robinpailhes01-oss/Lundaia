@@ -43,6 +43,10 @@ export interface FeaturedProduct {
   prix: number;
 }
 
+export interface Produit extends FeaturedProduct {
+  featured: boolean;
+}
+
 /* ============================================================
  *  Palette — 8 couleurs, chacune reliée à un chakra
  *  Tarif unifié : 25 € Essentiel / 39 € Signature / 55 € Rituel
@@ -316,3 +320,16 @@ export const TIER_LABEL: Record<Tier, string> = {
   signature: "Signature",
   rituel: "Rituel",
 };
+
+/* ============================================================
+ *  Exports "ergonomiques" utilisés par la homepage
+ *    — COULEURS : alias majuscule de `couleurs`
+ *    — PRODUITS : catalogue complet, chaque item avec un flag `featured`
+ * ============================================================ */
+
+export const COULEURS = couleurs;
+
+export const PRODUITS: Produit[] = featuredProducts.map((p) => ({
+  ...p,
+  featured: true,
+}));

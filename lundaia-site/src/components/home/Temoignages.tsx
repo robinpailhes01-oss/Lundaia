@@ -1,3 +1,162 @@
-export default function Placeholder() {
-  return null;
+"use client";
+
+import { useRef } from "react";
+import { motion, useInView } from "framer-motion";
+import { fadeUp, inViewOptions, staggerParent } from "@/lib/motion";
+
+type Tier = "essentiel" | "signature" | "rituel";
+
+interface Temoignage {
+  initiale: string;
+  prenom: string;
+  signe: string;
+  citation: string;
+  tagLabel: string;
+  tagTier: Tier;
+  avatarBg: string;
+  avatarColor: string;
+}
+
+const TEMOIGNAGES: Temoignage[] = [
+  {
+    initiale: "L",
+    prenom: "Léa",
+    signe: "Balance",
+    citation:
+      "Ce bandana sauge est devenu mon talisman du matin. Je le noue et je sais que ma journée commence bien.",
+    tagLabel: "Sauge · Cœur",
+    tagTier: "signature",
+    avatarBg: "rgba(194, 99, 72, 0.12)",
+    avatarColor: "#C26348",
+  },
+  {
+    initiale: "M",
+    prenom: "Marie",
+    signe: "Lion",
+    citation:
+      "Le terracotta avec le charm soleil, c'est exactement ce dont j'avais besoin pour me rappeler ma force chaque matin.",
+    tagLabel: "Terracotta · Racine",
+    tagTier: "signature",
+    avatarBg: "rgba(184, 137, 42, 0.12)",
+    avatarColor: "#B8892A",
+  },
+  {
+    initiale: "I",
+    prenom: "Inès",
+    signe: "Poissons",
+    citation:
+      "Je ne croyais pas trop à tout ça au départ. Maintenant je ne pars jamais sans lui.",
+    tagLabel: "Lavande · Troisième œil",
+    tagTier: "rituel",
+    avatarBg: "rgba(155, 139, 176, 0.12)",
+    avatarColor: "#9B8BB0",
+  },
+];
+
+export default function Temoignages() {
+  const ref = useRef<HTMLElement>(null);
+  const inView = useInView(ref, inViewOptions);
+
+  return (
+    <section
+      ref={ref}
+      className="w-full"
+      style={{ background: "#F7F2EA", padding: "100px 0" }}
+    >
+      <div className="container-luxury">
+        {/* ---------- Header ---------- */}
+        <motion.div
+          variants={staggerParent}
+          initial="hidden"
+          animate={inView ? "visible" : "hidden"}
+          className="flex flex-col items-center text-center"
+        >
+          <motion.h2
+            variants={fadeUp}
+            className="font-display italic text-charcoal"
+            style={{
+              fontSize: "clamp(30px, 4vw, 44px)",
+              lineHeight: 1.15,
+            }}
+          >
+            Ce qu&apos;elles en disent
+          </motion.h2>
+        </motion.div>
+
+        {/* ---------- 3 cartes ---------- */}
+        <motion.div
+          variants={staggerParent}
+          initial="hidden"
+          animate={inView ? "visible" : "hidden"}
+          className="grid grid-cols-1 md:grid-cols-3 gap-8"
+          style={{ marginTop: 64 }}
+        >
+          {TEMOIGNAGES.map((t) => (
+            <motion.article
+              key={t.prenom}
+              variants={fadeUp}
+              className="flex flex-col radius-panel"
+              style={{
+                background: "#FBF8F3",
+                border: "0.5px solid #DDD0B8",
+                padding: 28,
+              }}
+            >
+              {/* Avatar */}
+              <div
+                className="flex items-center justify-center"
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: "9999px",
+                  background: t.avatarBg,
+                }}
+              >
+                <span
+                  className="font-display italic"
+                  style={{
+                    fontSize: 20,
+                    color: t.avatarColor,
+                    lineHeight: 1,
+                  }}
+                >
+                  {t.initiale}
+                </span>
+              </div>
+
+              {/* Prénom + signe */}
+              <p
+                className="font-label uppercase text-muted"
+                style={{
+                  fontSize: 10,
+                  letterSpacing: "0.2em",
+                  marginTop: 12,
+                }}
+              >
+                {t.prenom} · {t.signe}
+              </p>
+
+              {/* Citation */}
+              <p
+                className="font-display italic text-charcoal"
+                style={{
+                  fontSize: 18,
+                  lineHeight: 1.7,
+                  marginTop: 12,
+                  fontWeight: 300,
+                }}
+              >
+                « {t.citation} »
+              </p>
+
+              {/* Tag */}
+              <div style={{ marginTop: 16 }}>
+                <span className={`badge-${t.tagTier}`}>{t.tagLabel}</span>
+              </div>
+            </motion.article>
+          ))}
+        </motion.div>
+      </div>
+    </section>
+  );
 }
