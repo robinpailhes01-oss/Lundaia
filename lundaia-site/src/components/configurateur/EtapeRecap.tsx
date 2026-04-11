@@ -8,6 +8,7 @@ import {
   getCouleur,
   getFormat,
 } from "@/lib/data";
+import { genererIntention } from "@/lib/intentions";
 import { useConfigurateurStore } from "@/lib/store";
 import { fadeUp, staggerParent } from "@/lib/motion";
 import BandanaPreview from "./BandanaPreview";
@@ -167,7 +168,7 @@ export default function EtapeRecap() {
         </RecapSection>
       </motion.div>
 
-      {/* ---------- Intention personnalisée ---------- */}
+      {/* ---------- Intention personnalisée (dynamique) ---------- */}
       <motion.div
         variants={fadeUp}
         style={{
@@ -176,6 +177,7 @@ export default function EtapeRecap() {
           borderLeft: "3px solid #C26348",
           borderRadius: "0 12px 12px 0",
           background: "rgba(194,99,72,0.03)",
+          minHeight: 140,
         }}
       >
         <p
@@ -189,32 +191,26 @@ export default function EtapeRecap() {
         >
           Ton intention personnalisée
         </p>
-        <p
-          className="font-display italic"
-          style={{
-            color: "#C26348",
-            fontSize: 20,
-            lineHeight: 1.8,
-            marginTop: 12,
-            fontWeight: 400,
-          }}
-        >
-          {couleur?.intention ?? "Choisis d'abord ta couleur."}
-        </p>
-        {selectedCharms.length > 0 && (
-          <p
-            className="font-body font-light"
+
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={`${couleurId ?? "no-couleur"}-${charmsIds.join("-")}`}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.35, ease: "easeOut" }}
+            className="font-display italic"
             style={{
-              color: "#9B8070",
-              fontSize: 15,
-              marginTop: 8,
-              lineHeight: 1.7,
+              color: "#C26348",
+              fontSize: 20,
+              lineHeight: 1.8,
+              marginTop: 12,
+              fontWeight: 400,
             }}
           >
-            Portée avec{" "}
-            {selectedCharms.map((c) => c.nom.toLowerCase()).join(", ")}.
-          </p>
-        )}
+            {genererIntention(couleurId, charmsIds)}
+          </motion.p>
+        </AnimatePresence>
       </motion.div>
 
       {/* ---------- Prix ---------- */}

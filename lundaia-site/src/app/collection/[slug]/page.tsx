@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import BadgeFaitMain from "@/components/ui/BadgeFaitMain";
 import {
   CHAKRAS_LIST,
   CHARMS,
@@ -126,6 +127,11 @@ export default function ProductDetailPage() {
                 >
                   « {couleur.affirmation} »
                 </p>
+
+                {/* Badge "Fait main" */}
+                <div style={{ marginTop: 32 }}>
+                  <BadgeFaitMain size={84} />
+                </div>
               </div>
             </motion.div>
 

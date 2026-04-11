@@ -4,6 +4,12 @@ import { useRef } from "react";
 import { motion, useInView } from "framer-motion";
 import { fadeUp, inViewOptions, staggerParent } from "@/lib/motion";
 
+const METRICS = [
+  { valeur: "100%", label: "Fait main" },
+  { valeur: "8", label: "Couleurs sacrées" },
+  { valeur: "12", label: "Charms symboliques" },
+] as const;
+
 export default function Manifeste() {
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, inViewOptions);
@@ -36,6 +42,58 @@ export default function Manifeste() {
           >
             {"Pas un accessoire.\nUn outil de transformation."}
           </motion.h2>
+
+          {/* ---------- Chiffres clés ---------- */}
+          <motion.div
+            variants={fadeUp}
+            className="flex flex-wrap items-center justify-center"
+            style={{ gap: 0, marginTop: 48, marginBottom: 48 }}
+          >
+            {METRICS.map((m, idx) => (
+              <div
+                key={m.label}
+                className="flex items-center"
+              >
+                <div className="flex flex-col items-center px-8">
+                  <p
+                    className="font-display font-light"
+                    style={{
+                      color: "#2C2420",
+                      fontSize: 56,
+                      lineHeight: 1,
+                      fontWeight: 300,
+                      letterSpacing: "-0.02em",
+                    }}
+                  >
+                    {m.valeur}
+                  </p>
+                  <p
+                    className="font-label uppercase"
+                    style={{
+                      color: "#9B8070",
+                      fontSize: 10,
+                      letterSpacing: "0.2em",
+                      marginTop: 4,
+                      fontWeight: 500,
+                    }}
+                  >
+                    {m.label}
+                  </p>
+                </div>
+                {idx < METRICS.length - 1 && (
+                  <span
+                    aria-hidden
+                    className="hidden sm:block"
+                    style={{
+                      width: "0.5px",
+                      height: 56,
+                      background: "#DDD0B8",
+                    }}
+                  />
+                )}
+              </div>
+            ))}
+          </motion.div>
 
           <motion.hr variants={fadeUp} className="divider-luxury" />
 
