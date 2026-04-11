@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef } from "react";
+import Image from "next/image";
+import { useRef, useState } from "react";
 import { motion, useInView } from "framer-motion";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { fadeUp, inViewOptions, staggerParent } from "@/lib/motion";
+import { ROBIN_PHOTO, unsplashUrl } from "@/lib/photos";
 
 const VALEURS = [
   {
@@ -82,6 +84,7 @@ function Hero() {
 function SectionRobin() {
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, inViewOptions);
+  const [imgError, setImgError] = useState(false);
 
   return (
     <section
@@ -95,29 +98,40 @@ function SectionRobin() {
           animate={inView ? "visible" : "hidden"}
           className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center"
         >
-          {/* Placeholder photo */}
+          {/* Photo Robin (avec fallback placeholder sand) */}
           <motion.div variants={fadeUp}>
             <div
-              className="flex items-center justify-center text-center"
+              className="relative overflow-hidden w-full"
               style={{
-                width: "100%",
-                aspectRatio: "4 / 5",
-                maxHeight: 520,
+                height: 480,
                 background: "#DDD0B8",
                 borderRadius: 8,
                 border: "0.5px solid rgba(26,18,8,0.08)",
               }}
             >
-              <span
-                className="font-body font-light"
-                style={{
-                  color: "#9B8070",
-                  fontSize: 13,
-                  letterSpacing: "0.05em",
-                }}
-              >
-                Photo · Robin
-              </span>
+              {!imgError ? (
+                <Image
+                  src={unsplashUrl(ROBIN_PHOTO.id, 1200, 85)}
+                  alt={ROBIN_PHOTO.alt}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  onError={() => setImgError(true)}
+                  style={{ objectFit: "cover", objectPosition: "center" }}
+                />
+              ) : (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <span
+                    className="font-body font-light"
+                    style={{
+                      color: "#9B8070",
+                      fontSize: 13,
+                      letterSpacing: "0.05em",
+                    }}
+                  >
+                    Photo · Robin
+                  </span>
+                </div>
+              )}
             </div>
           </motion.div>
 

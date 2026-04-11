@@ -1,12 +1,15 @@
 "use client";
 
-import { useRef } from "react";
+import Image from "next/image";
+import { useRef, useState } from "react";
 import { motion, useInView } from "framer-motion";
 import { fadeUp, inViewOptions, staggerParent } from "@/lib/motion";
+import { TESTIMONIAL_AVATARS, unsplashUrl } from "@/lib/photos";
 
 type Tier = "essentiel" | "signature" | "rituel";
 
 interface Temoignage {
+  avatarKey: keyof typeof TESTIMONIAL_AVATARS;
   initiale: string;
   prenom: string;
   signe: string;
@@ -19,6 +22,7 @@ interface Temoignage {
 
 const TEMOIGNAGES: Temoignage[] = [
   {
+    avatarKey: "lea",
     initiale: "L",
     prenom: "Léa",
     signe: "Balance",
@@ -30,6 +34,7 @@ const TEMOIGNAGES: Temoignage[] = [
     avatarColor: "#C26348",
   },
   {
+    avatarKey: "marie",
     initiale: "M",
     prenom: "Marie",
     signe: "Lion",
@@ -41,6 +46,7 @@ const TEMOIGNAGES: Temoignage[] = [
     avatarColor: "#B8892A",
   },
   {
+    avatarKey: "ines",
     initiale: "I",
     prenom: "Inès",
     signe: "Poissons",
@@ -102,27 +108,7 @@ export default function Temoignages() {
                 padding: 28,
               }}
             >
-              {/* Avatar */}
-              <div
-                className="flex items-center justify-center"
-                style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: "9999px",
-                  background: t.avatarBg,
-                }}
-              >
-                <span
-                  className="font-display italic"
-                  style={{
-                    fontSize: 20,
-                    color: t.avatarColor,
-                    lineHeight: 1,
-                  }}
-                >
-                  {t.initiale}
-                </span>
-              </div>
+              <AvatarWithFallback temoignage={t} />
 
               {/* Prénom + signe */}
               <p
@@ -158,5 +144,49 @@ export default function Temoignages() {
         </motion.div>
       </div>
     </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+function AvatarWithFallback({ temoignage }: { temoignage: Temoignage }) {
+  const [imgError, setImgError] = useState(false);
+  const photo = TESTIMONIAL_AVATARS[temoignage.avatarKey];
+
+  return (
+    <div
+      className="relative overflow-hidden"
+      style={{
+        width: 56,
+        height: 56,
+        borderRadius: "9999px",
+        background: temoignage.avatarBg,
+        border: "2px solid #DDD0B8",
+      }}
+    >
+      {!imgError ? (
+        <Image
+          src={unsplashUrl(photo.id, 200, 80)}
+          alt={photo.alt}
+          fill
+          sizes="56px"
+          onError={() => setImgError(true)}
+          style={{ objectFit: "cover", objectPosition: "center" }}
+        />
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <span
+            className="font-display italic"
+            style={{
+              fontSize: 20,
+              color: temoignage.avatarColor,
+              lineHeight: 1,
+            }}
+          >
+            {temoignage.initiale}
+          </span>
+        </div>
+      )}
+    </div>
   );
 }

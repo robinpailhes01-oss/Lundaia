@@ -1,9 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { getCouleur, type Produit } from "@/lib/data";
 import { fadeUp } from "@/lib/motion";
+import { getCouleurPhoto, unsplashUrl } from "@/lib/photos";
 
 interface ProductCardProps {
   produit: Produit;
@@ -22,7 +25,12 @@ function hexToRgba(hex: string, alpha: number): string {
 
 export default function ProductCard({ produit, layout }: ProductCardProps) {
   const couleur = getCouleur(produit.couleurId);
+  const photo = getCouleurPhoto(produit.couleurId);
+  const [imgError, setImgError] = useState(false);
+
   if (!couleur) return null;
+
+  const fallbackBg = hexToRgba(couleur.hex, 0.12);
 
   return (
     <motion.article
@@ -44,23 +52,40 @@ export default function ProductCard({ produit, layout }: ProductCardProps) {
     >
       {/* Zone cliquable vers la fiche produit */}
       <Link href={`/collection/${produit.slug}`} className="flex flex-col">
-        {/* ---- Zone visuelle ---- */}
+        {/* ---- Zone visuelle : photo Unsplash ou losange fallback ---- */}
         <div
-          className="flex items-center justify-center"
+          className="relative overflow-hidden"
           style={{
             height: 220,
-            background: hexToRgba(couleur.hex, 0.12),
+            background: fallbackBg,
           }}
         >
-          <div
-            aria-hidden
-            className="rotate-45"
-            style={{
-              height: 80,
-              width: 80,
-              background: couleur.hex,
-            }}
-          />
+          {photo && !imgError ? (
+            <Image
+              src={unsplashUrl(photo.id, 800, 80)}
+              alt={photo.alt}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              onError={() => setImgError(true)}
+              style={{
+                objectFit: "cover",
+                objectPosition: "center",
+              }}
+            />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div
+                aria-hidden
+                className="rotate-45"
+                style={{
+                  height: 80,
+                  width: 80,
+                  background: couleur.hex,
+                  boxShadow: "0 12px 30px -18px rgba(0,0,0,0.3)",
+                }}
+              />
+            </div>
+          )}
         </div>
 
         {/* ---- Corps ---- */}

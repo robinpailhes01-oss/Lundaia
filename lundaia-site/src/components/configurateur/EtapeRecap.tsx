@@ -67,6 +67,7 @@ export default function EtapeRecap() {
           couleurId={couleurId}
           charmsIds={charmsIds}
           size={320}
+          draggable
         />
       </motion.div>
 

@@ -12,6 +12,12 @@
  *   0 charm  → Essentiel → 25 €
  *   1-2 charms → Signature → 39 €
  *   3 charms → Rituel    → 55 €
+ *
+ * Positions des charms :
+ *   - exprimées en pourcentage (0-100) du container de preview
+ *   - `charmPositions[charmId]` stocke la position du CENTRE
+ *   - si absent, le composant utilise une position par défaut
+ *     dérivée de l'ordre d'ajout (`DEFAULT_CHARM_POSITIONS`)
  */
 
 import { create } from "zustand";
@@ -22,7 +28,19 @@ export type Etape = 1 | 2 | 3 | 4 | 5;
 /** Alias local — source of truth côté données : `FormatId` dans data.ts. */
 export type Format = FormatId;
 
+export interface CharmPosition {
+  x: number;
+  y: number;
+}
+
 const MAX_CHARMS = 3;
+
+/** Positions par défaut selon l'ordre d'apparition d'un charm. */
+export const DEFAULT_CHARM_POSITIONS: readonly CharmPosition[] = [
+  { x: 50, y: 15 }, // haut centre
+  { x: 20, y: 50 }, // gauche milieu
+  { x: 80, y: 50 }, // droite milieu
+] as const;
 
 export interface ConfigurateurState {
   /* ------ state ------ */
@@ -30,6 +48,7 @@ export interface ConfigurateurState {
   format: Format | null;
   couleurId: string | null;
   charmsIds: string[];
+  charmPositions: Record<string, CharmPosition>;
   messageGadeau: string;
 
   /* ------ navigation ------ */
@@ -42,6 +61,7 @@ export interface ConfigurateurState {
   setCouleur: (couleurId: string) => void;
   addCharm: (charmId: string) => void;
   removeCharm: (charmId: string) => void;
+  setCharmPosition: (charmId: string, pos: CharmPosition) => void;
   setMessageGadeau: (message: string) => void;
   reset: () => void;
 
@@ -61,6 +81,7 @@ const initialState = {
   format: null as Format | null,
   couleurId: null as string | null,
   charmsIds: [] as string[],
+  charmPositions: {} as Record<string, CharmPosition>,
   messageGadeau: "",
 };
 
@@ -89,13 +110,36 @@ export const useConfigurateurStore = create<ConfigurateurState>((set, get) => ({
     }),
 
   removeCharm: (charmId) =>
+    set((state) => {
+      // On nettoie aussi la position pour éviter des entrées orphelines.
+      const nextPositions: Record<string, CharmPosition> = {};
+      for (const id of Object.keys(state.charmPositions)) {
+        if (id !== charmId) nextPositions[id] = state.charmPositions[id];
+      }
+      return {
+        charmsIds: state.charmsIds.filter((id) => id !== charmId),
+        charmPositions: nextPositions,
+      };
+    }),
+
+  setCharmPosition: (charmId, pos) =>
     set((state) => ({
-      charmsIds: state.charmsIds.filter((id) => id !== charmId),
+      charmPositions: {
+        ...state.charmPositions,
+        [charmId]: {
+          x: Math.max(0, Math.min(100, pos.x)),
+          y: Math.max(0, Math.min(100, pos.y)),
+        },
+      },
     })),
 
   setMessageGadeau: (message) => set({ messageGadeau: message }),
 
-  reset: () => set({ ...initialState }),
+  reset: () =>
+    set({
+      ...initialState,
+      charmPositions: {},
+    }),
 
   /* ---------- computed ---------- */
   getTier: () => {

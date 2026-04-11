@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -15,6 +16,7 @@ import {
   getCouleur,
 } from "@/lib/data";
 import { fadeUp, staggerParent } from "@/lib/motion";
+import { getCouleurPhoto, unsplashUrl } from "@/lib/photos";
 
 const TIERS: {
   id: Tier;
@@ -41,6 +43,7 @@ export default function ProductDetailPage() {
     produit?.tier ?? "signature",
   );
   const charmsSugeres = useMemo(() => CHARMS.slice(0, 3), []);
+  const [imgError, setImgError] = useState(false);
 
   if (!produit || !couleur) return notFound();
 
@@ -49,6 +52,7 @@ export default function ProductDetailPage() {
     couleur.chakra;
 
   const tierData = TIERS.find((t) => t.id === tierActif) ?? TIERS[0];
+  const photo = getCouleurPhoto(couleur.id);
 
   return (
     <>
@@ -71,20 +75,43 @@ export default function ProductDetailPage() {
             {/* ============= COLONNE GAUCHE — Visuel ============= */}
             <motion.div variants={fadeUp}>
               <div className="lg:sticky lg:top-24 flex flex-col items-center">
-                {/* Grand losange */}
+                {/* Photo lifestyle (avec fallback losange) */}
                 <div
-                  aria-hidden
+                  className="relative overflow-hidden w-full"
                   style={{
-                    width: 400,
-                    height: 400,
-                    maxWidth: "100%",
-                    transform: "rotate(45deg)",
-                    background: couleur.hex,
-                    borderRadius: 16,
+                    maxWidth: 500,
+                    height: 500,
+                    borderRadius: 8,
+                    background: `${couleur.hex}12`,
                     boxShadow: `0 32px 80px ${couleur.hex}33`,
-                    transition: "background 0.4s ease",
                   }}
-                />
+                >
+                  {photo && !imgError ? (
+                    <Image
+                      src={unsplashUrl(photo.id, 1200, 85)}
+                      alt={photo.alt}
+                      fill
+                      priority
+                      sizes="(max-width: 1024px) 100vw, 500px"
+                      onError={() => setImgError(true)}
+                      style={{ objectFit: "cover", objectPosition: "center" }}
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div
+                        aria-hidden
+                        style={{
+                          width: 320,
+                          height: 320,
+                          transform: "rotate(45deg)",
+                          background: couleur.hex,
+                          borderRadius: 12,
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+
                 {/* Affirmation */}
                 <p
                   className="font-display italic text-center"
@@ -92,8 +119,8 @@ export default function ProductDetailPage() {
                     color: "#C26348",
                     fontSize: 18,
                     lineHeight: 1.6,
-                    marginTop: 64,
-                    maxWidth: 400,
+                    marginTop: 32,
+                    maxWidth: 500,
                     fontWeight: 300,
                   }}
                 >

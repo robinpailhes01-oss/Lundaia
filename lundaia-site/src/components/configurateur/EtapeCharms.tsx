@@ -4,8 +4,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CHARMS } from "@/lib/data";
 import { MAX_CHARMS_SELECTION, useConfigurateurStore } from "@/lib/store";
 import { fadeUp, staggerParent } from "@/lib/motion";
+import BandanaPreview from "./BandanaPreview";
 
 export default function EtapeCharms() {
+  const couleurId = useConfigurateurStore((s) => s.couleurId);
   const charmsIds = useConfigurateurStore((s) => s.charmsIds);
   const addCharm = useConfigurateurStore((s) => s.addCharm);
   const removeCharm = useConfigurateurStore((s) => s.removeCharm);
@@ -42,8 +44,23 @@ export default function EtapeCharms() {
         Jusqu&apos;à 3 symboles qui composent ton histoire.
       </motion.p>
 
+      {/* ---------- Preview bandana (drag & drop) ---------- */}
+      <motion.div
+        variants={fadeUp}
+        className="flex justify-center"
+        style={{ marginTop: 40 }}
+      >
+        <BandanaPreview
+          couleurId={couleurId}
+          charmsIds={charmsIds}
+          size={260}
+          showAffirmation={false}
+          draggable
+        />
+      </motion.div>
+
       {/* ---------- Compteur + progression ---------- */}
-      <motion.div variants={fadeUp} style={{ marginTop: 24, marginBottom: 32 }}>
+      <motion.div variants={fadeUp} style={{ marginTop: 32, marginBottom: 32 }}>
         <p
           className="font-label uppercase"
           style={{

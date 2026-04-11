@@ -33,6 +33,8 @@ import "@fontsource/jost/600.css";
 
 import "./globals.css";
 
+import PageTransition from "@/components/layout/PageTransition";
+
 export const metadata: Metadata = {
   title: "Lundaïa — Bijoux & Rituels de lumière",
   description:
@@ -47,7 +49,7 @@ export default function RootLayout({
   return (
     <html lang="fr" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-cream text-ink">
-        {children}
+        <PageTransition>{children}</PageTransition>
       </body>
     </html>
   );

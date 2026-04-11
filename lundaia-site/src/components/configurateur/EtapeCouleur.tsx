@@ -411,18 +411,82 @@ function SwatchTile({
   highlight?: boolean;
   onClick: () => void;
 }) {
+  const [hovered, setHovered] = useState(false);
+
   return (
     <motion.button
       type="button"
       onClick={onClick}
+      onHoverStart={() => setHovered(true)}
+      onHoverEnd={() => setHovered(false)}
+      onFocus={() => setHovered(true)}
+      onBlur={() => setHovered(false)}
       whileHover={{ scale: selected ? 1.12 : 1.06 }}
       animate={{ scale: selected ? 1.12 : 1 }}
       transition={{ duration: 0.25, ease: "easeOut" }}
-      className="flex flex-col items-center"
+      className="relative flex flex-col items-center"
       aria-pressed={selected}
       aria-label={`Choisir ${nom}`}
       style={{ background: "transparent", border: 0, cursor: "pointer" }}
     >
+      {/* Tooltip flottant — apparaît au hover / focus */}
+      <AnimatePresence>
+        {hovered && (
+          <motion.div
+            key="tooltip"
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 4 }}
+            transition={{ duration: 0.15, ease: "easeOut" }}
+            className="absolute pointer-events-none z-20"
+            style={{
+              bottom: "calc(100% + 10px)",
+              left: "50%",
+              transform: "translateX(-50%)",
+              background: "#2C2420",
+              color: "#F7F2EA",
+              padding: "10px 14px",
+              borderRadius: 6,
+              whiteSpace: "nowrap",
+              boxShadow: "0 12px 30px -12px rgba(26,18,8,0.45)",
+            }}
+          >
+            <p
+              className="font-display italic"
+              style={{ fontSize: 16, lineHeight: 1.15, fontWeight: 400 }}
+            >
+              {nom}
+            </p>
+            <p
+              className="font-label uppercase"
+              style={{
+                fontSize: 10,
+                letterSpacing: "0.2em",
+                marginTop: 2,
+                color: "#DDD0B8",
+                fontWeight: 500,
+              }}
+            >
+              {chakraShort}
+            </p>
+            <span
+              aria-hidden
+              style={{
+                position: "absolute",
+                top: "100%",
+                left: "50%",
+                transform: "translateX(-50%)",
+                width: 0,
+                height: 0,
+                borderLeft: "5px solid transparent",
+                borderRight: "5px solid transparent",
+                borderTop: "5px solid #2C2420",
+              }}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <div
         style={{
           width: 56,
