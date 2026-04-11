@@ -8,7 +8,6 @@ const NAVIGATION = [
   { href: "/collection", label: "Collection" },
   { href: "/configurateur", label: "Configurateur" },
   { href: "/univers", label: "L'univers" },
-  { href: "/journal", label: "Journal" },
   { href: "/a-propos", label: "À propos" },
 ];
 

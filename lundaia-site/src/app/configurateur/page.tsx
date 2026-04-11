@@ -1,5 +1,7 @@
 "use client";
 
+import { Suspense, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -10,6 +12,7 @@ import EtapeCouleur from "@/components/configurateur/EtapeCouleur";
 import EtapeCharms from "@/components/configurateur/EtapeCharms";
 import EtapeRecap from "@/components/configurateur/EtapeRecap";
 import EtapeCommande from "@/components/configurateur/EtapeCommande";
+import { COULEURS } from "@/lib/data";
 import { useConfigurateurStore } from "@/lib/store";
 
 const STEP_TRANSITION = {
@@ -18,6 +21,32 @@ const STEP_TRANSITION = {
   exit: { opacity: 0, x: -20 },
   transition: { duration: 0.35, ease: "easeOut" },
 } as const;
+
+/**
+ * Dans Next 16, `useSearchParams` doit être monté derrière une
+ * `<Suspense>` pour permettre le prerendering du reste du client.
+ * On encapsule donc la lecture du query string dans un petit composant
+ * dédié, rendu uniquement côté client — son seul effet est de
+ * pré-hydrater le store quand `?couleur=<id>` est présent.
+ */
+function CouleurFromQuery() {
+  const searchParams = useSearchParams();
+  const setCouleur = useConfigurateurStore((s) => s.setCouleur);
+  const setEtape = useConfigurateurStore((s) => s.setEtape);
+
+  useEffect(() => {
+    const couleurParam = searchParams.get("couleur");
+    if (!couleurParam) return;
+    const isValid = COULEURS.some((c) => c.id === couleurParam);
+    if (!isValid) return;
+    setCouleur(couleurParam);
+    // On amène directement l'utilisateur à l'étape 2 (couleur)
+    // pour qu'il voie sa sélection pré-appliquée.
+    setEtape(2);
+  }, [searchParams, setCouleur, setEtape]);
+
+  return null;
+}
 
 export default function ConfigurateurPage() {
   const etape = useConfigurateurStore((s) => s.etape);
@@ -44,6 +73,11 @@ export default function ConfigurateurPage() {
   return (
     <>
       <Navbar />
+
+      {/* Pré-hydratation depuis ?couleur=... — wrappée en Suspense */}
+      <Suspense fallback={null}>
+        <CouleurFromQuery />
+      </Suspense>
 
       <main
         style={{
