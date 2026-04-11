@@ -31,20 +31,24 @@ export default function ProductDetailPage() {
   const slug = params?.slug;
 
   const produit = PRODUITS.find((p) => p.slug === slug);
-  if (!produit) return notFound();
+  const couleur = produit ? getCouleur(produit.couleurId) : undefined;
 
-  const couleur = getCouleur(produit.couleurId);
-  if (!couleur) return notFound();
+  // Important : tous les hooks doivent être appelés dans le même ordre
+  // à chaque rendu (rules-of-hooks). On déclenche donc les hooks AVANT
+  // le `notFound()` — leur state est simplement ignoré si on bascule
+  // vers la 404.
+  const [tierActif, setTierActif] = useState<Tier>(
+    produit?.tier ?? "signature",
+  );
+  const charmsSugeres = useMemo(() => CHARMS.slice(0, 3), []);
+
+  if (!produit || !couleur) return notFound();
 
   const chakraShort =
     CHAKRAS_LIST.find((c) => c.nom === couleur.chakra)?.sousTitre ??
     couleur.chakra;
 
-  const [tierActif, setTierActif] = useState<Tier>(produit.tier);
   const tierData = TIERS.find((t) => t.id === tierActif) ?? TIERS[0];
-
-  /** Charms suggérés : on prend les 3 premiers comme cadeau de session. */
-  const charmsSugeres = useMemo(() => CHARMS.slice(0, 3), []);
 
   return (
     <>
