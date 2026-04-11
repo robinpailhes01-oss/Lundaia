@@ -1,19 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import BadgeFaitMain from "@/components/ui/BadgeFaitMain";
+import { IMAGES } from "@/lib/images";
 import { fadeUp, staggerParent } from "@/lib/motion";
 
 const MARQUEE_WORDS =
   "TERRACOTTA · CHAKRA RACINE · FAIT MAIN · INTENTION · SAUGE · CHAKRA CŒUR · OR · ";
-
-/* Positions fixes des 3 charms dorés sur le bandana décoratif (coords 0-320). */
-const DECO_CHARMS = [
-  { x: 160, y: 30, symbole: "✦" }, // haut
-  { x: 30, y: 160, symbole: "☽" }, // gauche
-  { x: 290, y: 160, symbole: "❋" }, // droite
-] as const;
 
 export default function Hero() {
   return (
@@ -68,62 +63,34 @@ export default function Hero() {
       />
 
       {/* =============================================================
-           BANDANA DÉCORATIF ROTATIF — caché en mobile
+           PHOTO LIFESTYLE DROITE — cachée en mobile
            ============================================================= */}
       <div
         aria-hidden
         className="hidden md:block absolute z-0"
         style={{
-          right: "8vw",
-          top: "50%",
-          transform: "translateY(-50%)",
-          width: 320,
-          height: 320,
+          top: 0,
+          right: 0,
+          width: "42vw",
+          height: "100vh",
         }}
       >
-        <div className="hero-bandana relative" style={{ width: 320, height: 320 }}>
-          <svg
-            viewBox="0 0 320 320"
-            width="320"
-            height="320"
-            style={{ filter: "drop-shadow(0 30px 60px rgba(194,99,72,0.35))" }}
-          >
-            <rect
-              x="35"
-              y="35"
-              width="250"
-              height="250"
-              rx="14"
-              ry="14"
-              fill="#C26348"
-              fillOpacity="0.9"
-              transform="rotate(45 160 160)"
-            />
-            {DECO_CHARMS.map((c) => (
-              <g key={c.symbole}>
-                <circle
-                  cx={c.x}
-                  cy={c.y}
-                  r={14}
-                  fill="#B8892A"
-                  stroke="#F7F2EA"
-                  strokeWidth={1.2}
-                />
-                <text
-                  x={c.x}
-                  y={c.y + 5}
-                  textAnchor="middle"
-                  fontSize="13"
-                  fontWeight={500}
-                  fill="#FFFFFF"
-                  style={{ fontFamily: "var(--font-body)" }}
-                >
-                  {c.symbole}
-                </text>
-              </g>
-            ))}
-          </svg>
-        </div>
+        <Image
+          src={IMAGES.lifestyle.hero}
+          alt="Femme portant un bandana Lundaïa"
+          fill
+          priority
+          sizes="42vw"
+          style={{ objectFit: "cover", objectPosition: "center top" }}
+        />
+        {/* Voile dégradé ink → transparent — garde le texte lisible */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(to right, #1A1208 0%, #1A1208 20%, transparent 60%)",
+          }}
+        />
       </div>
 
       {/* =============================================================
@@ -282,10 +249,6 @@ export default function Hero() {
           0%, 100% { transform: translateY(0px) translateX(0px); }
           50% { transform: translateY(20px) translateX(-15px); }
         }
-        @keyframes slowRotate {
-          0%, 100% { transform: rotate(0deg); }
-          50% { transform: rotate(5deg); }
-        }
         @keyframes lundaia-marquee {
           from { transform: translateX(0); }
           to { transform: translateX(-33.333%); }
@@ -294,12 +257,6 @@ export default function Hero() {
         .hero-blob-1 { animation: float1 8s ease-in-out infinite; }
         .hero-blob-2 { animation: float2 10s ease-in-out infinite reverse; }
         .hero-blob-3 { animation: float1 12s ease-in-out infinite 2s; }
-
-        .hero-bandana {
-          animation: slowRotate 6s ease-in-out infinite;
-          transform-origin: center center;
-          will-change: transform;
-        }
 
         .lundaia-marquee {
           animation: lundaia-marquee 20s linear infinite;
@@ -319,7 +276,7 @@ export default function Hero() {
 
         @media (prefers-reduced-motion: reduce) {
           .hero-blob-1, .hero-blob-2, .hero-blob-3,
-          .hero-bandana, .lundaia-marquee {
+          .lundaia-marquee {
             animation: none;
           }
         }

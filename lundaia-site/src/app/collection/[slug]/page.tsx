@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -8,6 +7,7 @@ import { motion } from "framer-motion";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import BadgeFaitMain from "@/components/ui/BadgeFaitMain";
+import BandanaImage from "@/components/ui/BandanaImage";
 import {
   CHAKRAS_LIST,
   CHARMS,
@@ -17,7 +17,6 @@ import {
   getCouleur,
 } from "@/lib/data";
 import { fadeUp, staggerParent } from "@/lib/motion";
-import { getCouleurPhoto, unsplashUrl } from "@/lib/photos";
 
 const TIERS: {
   id: Tier;
@@ -44,7 +43,6 @@ export default function ProductDetailPage() {
     produit?.tier ?? "signature",
   );
   const charmsSugeres = useMemo(() => CHARMS.slice(0, 3), []);
-  const [imgError, setImgError] = useState(false);
 
   if (!produit || !couleur) return notFound();
 
@@ -53,7 +51,6 @@ export default function ProductDetailPage() {
     couleur.chakra;
 
   const tierData = TIERS.find((t) => t.id === tierActif) ?? TIERS[0];
-  const photo = getCouleurPhoto(couleur.id);
 
   return (
     <>
@@ -76,41 +73,34 @@ export default function ProductDetailPage() {
             {/* ============= COLONNE GAUCHE — Visuel ============= */}
             <motion.div variants={fadeUp}>
               <div className="lg:sticky lg:top-24 flex flex-col items-center">
-                {/* Photo lifestyle (avec fallback losange) */}
+                {/* Vraie photo du bandana + badge rotatif */}
                 <div
-                  className="relative overflow-hidden w-full"
+                  className="relative w-full"
                   style={{
                     maxWidth: 500,
                     height: 500,
-                    borderRadius: 8,
-                    background: `${couleur.hex}12`,
                     boxShadow: `0 32px 80px ${couleur.hex}33`,
+                    borderRadius: 8,
+                    overflow: "hidden",
                   }}
                 >
-                  {photo && !imgError ? (
-                    <Image
-                      src={unsplashUrl(photo.id, 1200, 85)}
-                      alt={photo.alt}
-                      fill
-                      priority
-                      sizes="(max-width: 1024px) 100vw, 500px"
-                      onError={() => setImgError(true)}
-                      style={{ objectFit: "cover", objectPosition: "center" }}
+                  <BandanaImage
+                    couleurId={couleur.id}
+                    couleurHex={couleur.hex}
+                    size="full"
+                  />
+
+                  {/* Badge "Fait main" flottant en bas à droite */}
+                  <div
+                    className="absolute"
+                    style={{ bottom: 16, right: 16, zIndex: 2 }}
+                  >
+                    <BadgeFaitMain
+                      size={84}
+                      textColor="#FBF8F3"
+                      strokeColor="rgba(251,248,243,0.65)"
                     />
-                  ) : (
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div
-                        aria-hidden
-                        style={{
-                          width: 320,
-                          height: 320,
-                          transform: "rotate(45deg)",
-                          background: couleur.hex,
-                          borderRadius: 12,
-                        }}
-                      />
-                    </div>
-                  )}
+                  </div>
                 </div>
 
                 {/* Affirmation */}
@@ -127,11 +117,6 @@ export default function ProductDetailPage() {
                 >
                   « {couleur.affirmation} »
                 </p>
-
-                {/* Badge "Fait main" */}
-                <div style={{ marginTop: 32 }}>
-                  <BadgeFaitMain size={84} />
-                </div>
               </div>
             </motion.div>
 

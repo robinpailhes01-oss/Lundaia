@@ -5,8 +5,8 @@ import { useRef, useState } from "react";
 import { motion, useInView } from "framer-motion";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import { IMAGES } from "@/lib/images";
 import { fadeUp, inViewOptions, staggerParent } from "@/lib/motion";
-import { ROBIN_PHOTO, unsplashUrl } from "@/lib/photos";
 
 const VALEURS = [
   {
@@ -111,8 +111,8 @@ function SectionRobin() {
             >
               {!imgError ? (
                 <Image
-                  src={unsplashUrl(ROBIN_PHOTO.id, 1200, 85)}
-                  alt={ROBIN_PHOTO.alt}
+                  src={IMAGES.lifestyle.atelier}
+                  alt="Robin dans son atelier — lumière douce, mains au travail"
                   fill
                   sizes="(max-width: 768px) 100vw, 50vw"
                   onError={() => setImgError(true)}

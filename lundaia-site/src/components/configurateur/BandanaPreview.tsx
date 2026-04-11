@@ -22,12 +22,13 @@ import {
   useConfigurateurStore,
   type CharmPosition,
 } from "@/lib/store";
+import BandanaImage from "@/components/ui/BandanaImage";
 
 interface BandanaPreviewProps {
   couleurId: string | null;
   couleurHex?: string | null;
   charmsIds: string[];
-  /** Taille en pixels (défaut 280). Le viewBox SVG interne reste 280×280. */
+  /** Taille en pixels (défaut 280). */
   size?: number;
   /** Affiche l'affirmation de la couleur sous le bandana (défaut true). */
   showAffirmation?: boolean;
@@ -36,10 +37,6 @@ interface BandanaPreviewProps {
 }
 
 const CHARM_SIZE = 32;
-
-/** Taille visible du bandana losange à l'intérieur du viewBox 280×280. */
-const SIDE = 198;
-const OFFSET = (280 - SIDE) / 2;
 
 export default function BandanaPreview({
   couleurId,
@@ -50,7 +47,8 @@ export default function BandanaPreview({
   draggable = false,
 }: BandanaPreviewProps) {
   const couleur = couleurId ? getCouleur(couleurId) : undefined;
-  const effectiveHex = couleurHex ?? couleur?.hex ?? null;
+  const effectiveHex = couleurHex ?? couleur?.hex ?? "#DDD0B8";
+  const hasCouleur = Boolean(couleurId && couleur);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const charmPositions = useConfigurateurStore((s) => s.charmPositions);
@@ -72,58 +70,45 @@ export default function BandanaPreview({
       <div
         ref={containerRef}
         className="relative"
-        style={{ width: size, height: size }}
+        style={{
+          width: size,
+          height: size,
+          borderRadius: 12,
+          overflow: "hidden",
+          boxShadow:
+            "0 30px 60px -22px rgba(44,36,32,0.28), 0 10px 22px -14px rgba(44,36,32,0.12)",
+          background: effectiveHex,
+        }}
       >
-        <svg
-          width={size}
-          height={size}
-          viewBox="0 0 280 280"
-          role="img"
-          aria-label="Aperçu du bandana"
-          style={{
-            filter:
-              "drop-shadow(0 30px 40px rgba(44,36,32,0.12)) drop-shadow(0 6px 14px rgba(44,36,32,0.06))",
-          }}
-        >
-          <defs>
-            <pattern
-              id="bandana-dots"
-              x="0"
-              y="0"
-              width="14"
-              height="14"
-              patternUnits="userSpaceOnUse"
-            >
-              <circle cx="7" cy="7" r="1.2" fill="#9B8070" fillOpacity="0.35" />
-            </pattern>
-          </defs>
-
-          {/* Bandana : carré rotaté 45° avec coins arrondis */}
-          <rect
-            x={OFFSET}
-            y={OFFSET}
-            width={SIDE}
-            height={SIDE}
-            rx={12}
-            ry={12}
-            transform="rotate(45 140 140)"
-            fill={effectiveHex ?? "#DDD0B8"}
-            style={{ transition: "fill 0.4s ease" }}
+        {hasCouleur ? (
+          <BandanaImage
+            couleurId={couleurId as string}
+            couleurHex={effectiveHex}
+            size="full"
+            showCharms={false}
           />
+        ) : (
+          /* Empty state — motif pointillé subtil sur fond sand */
+          <div
+            aria-hidden
+            className="absolute inset-0"
+            style={{
+              background: "#DDD0B8",
+              backgroundImage:
+                "radial-gradient(circle, rgba(155,128,112,0.35) 1.2px, transparent 1.2px)",
+              backgroundSize: "14px 14px",
+            }}
+          />
+        )}
 
-          {!effectiveHex && (
-            <rect
-              x={OFFSET}
-              y={OFFSET}
-              width={SIDE}
-              height={SIDE}
-              rx={12}
-              ry={12}
-              transform="rotate(45 140 140)"
-              fill="url(#bandana-dots)"
-            />
-          )}
-        </svg>
+        {/* Voile sombre doux pour harmoniser les photos colorées */}
+        {hasCouleur && (
+          <div
+            aria-hidden
+            className="absolute inset-0 pointer-events-none"
+            style={{ background: "rgba(0,0,0,0.04)" }}
+          />
+        )}
 
         {/* ---------- Charms — surcouche DOM absolue ---------- */}
         <AnimatePresence>
@@ -160,7 +145,7 @@ export default function BandanaPreview({
               transition={{ duration: 0.3 }}
               className="absolute pointer-events-none"
               style={{
-                top: -32,
+                top: 12,
                 left: "50%",
                 transform: "translateX(-50%)",
                 whiteSpace: "nowrap",
@@ -168,8 +153,10 @@ export default function BandanaPreview({
                 fontSize: 9,
                 letterSpacing: "0.22em",
                 textTransform: "uppercase",
-                color: "#9B8070",
+                color: "#FBF8F3",
                 fontWeight: 500,
+                textShadow: "0 1px 8px rgba(26,18,8,0.55)",
+                zIndex: 20,
               }}
             >
               Glisse pour repositionner
@@ -182,7 +169,7 @@ export default function BandanaPreview({
       {showAffirmation && (
         <div
           className="flex items-center justify-center"
-          style={{ marginTop: 24, minHeight: 64, maxWidth: 280 }}
+          style={{ marginTop: 20, minHeight: 64, maxWidth: 320 }}
         >
           <AnimatePresence mode="wait">
             {couleur && (

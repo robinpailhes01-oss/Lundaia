@@ -3,13 +3,16 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { motion, useInView } from "framer-motion";
+import BandanaImage from "@/components/ui/BandanaImage";
+import { getCouleur } from "@/lib/data";
+import { IMAGES } from "@/lib/images";
 import { fadeUp, inViewOptions, staggerParent } from "@/lib/motion";
-import { TESTIMONIAL_AVATARS, unsplashUrl } from "@/lib/photos";
 
 type Tier = "essentiel" | "signature" | "rituel";
 
 interface Temoignage {
-  avatarKey: keyof typeof TESTIMONIAL_AVATARS;
+  couleurId: string;
+  avatarKey: keyof typeof IMAGES.avatars;
   initiale: string;
   prenom: string;
   signe: string;
@@ -22,6 +25,7 @@ interface Temoignage {
 
 const TEMOIGNAGES: Temoignage[] = [
   {
+    couleurId: "sauge",
     avatarKey: "lea",
     initiale: "L",
     prenom: "Léa",
@@ -34,6 +38,7 @@ const TEMOIGNAGES: Temoignage[] = [
     avatarColor: "#C26348",
   },
   {
+    couleurId: "terracotta",
     avatarKey: "marie",
     initiale: "M",
     prenom: "Marie",
@@ -46,6 +51,7 @@ const TEMOIGNAGES: Temoignage[] = [
     avatarColor: "#B8892A",
   },
   {
+    couleurId: "lavande",
     avatarKey: "ines",
     initiale: "I",
     prenom: "Inès",
@@ -97,50 +103,70 @@ export default function Temoignages() {
           className="grid grid-cols-1 md:grid-cols-3 gap-8"
           style={{ marginTop: 64 }}
         >
-          {TEMOIGNAGES.map((t) => (
-            <motion.article
-              key={t.prenom}
-              variants={fadeUp}
-              className="flex flex-col radius-panel"
-              style={{
-                background: "#FBF8F3",
-                border: "0.5px solid #DDD0B8",
-                padding: 28,
-              }}
-            >
-              <AvatarWithFallback temoignage={t} />
-
-              {/* Prénom + signe */}
-              <p
-                className="font-label uppercase text-muted"
+          {TEMOIGNAGES.map((t) => {
+            const couleur = getCouleur(t.couleurId);
+            return (
+              <motion.article
+                key={t.prenom}
+                variants={fadeUp}
+                className="flex flex-col overflow-hidden radius-panel"
                 style={{
-                  fontSize: 10,
-                  letterSpacing: "0.2em",
-                  marginTop: 12,
+                  background: "#FBF8F3",
+                  border: "0.5px solid #DDD0B8",
                 }}
               >
-                {t.prenom} · {t.signe}
-              </p>
+                {/* ---- Photo bandana en tête ---- */}
+                <div
+                  className="relative w-full"
+                  style={{
+                    height: 140,
+                    background: couleur?.hex ?? "#DDD0B8",
+                  }}
+                >
+                  <BandanaImage
+                    couleurId={t.couleurId}
+                    couleurHex={couleur?.hex ?? "#DDD0B8"}
+                    size="full"
+                  />
+                </div>
 
-              {/* Citation */}
-              <p
-                className="font-display italic text-charcoal"
-                style={{
-                  fontSize: 18,
-                  lineHeight: 1.7,
-                  marginTop: 12,
-                  fontWeight: 300,
-                }}
-              >
-                « {t.citation} »
-              </p>
+                {/* ---- Contenu texte ---- */}
+                <div style={{ padding: 28 }}>
+                  <AvatarWithFallback temoignage={t} />
 
-              {/* Tag */}
-              <div style={{ marginTop: 16 }}>
-                <span className={`badge-${t.tagTier}`}>{t.tagLabel}</span>
-              </div>
-            </motion.article>
-          ))}
+                  {/* Prénom + signe */}
+                  <p
+                    className="font-label uppercase text-muted"
+                    style={{
+                      fontSize: 10,
+                      letterSpacing: "0.2em",
+                      marginTop: 12,
+                    }}
+                  >
+                    {t.prenom} · {t.signe}
+                  </p>
+
+                  {/* Citation */}
+                  <p
+                    className="font-display italic text-charcoal"
+                    style={{
+                      fontSize: 18,
+                      lineHeight: 1.7,
+                      marginTop: 12,
+                      fontWeight: 300,
+                    }}
+                  >
+                    « {t.citation} »
+                  </p>
+
+                  {/* Tag */}
+                  <div style={{ marginTop: 16 }}>
+                    <span className={`badge-${t.tagTier}`}>{t.tagLabel}</span>
+                  </div>
+                </div>
+              </motion.article>
+            );
+          })}
         </motion.div>
       </div>
     </section>
@@ -151,7 +177,7 @@ export default function Temoignages() {
 
 function AvatarWithFallback({ temoignage }: { temoignage: Temoignage }) {
   const [imgError, setImgError] = useState(false);
-  const photo = TESTIMONIAL_AVATARS[temoignage.avatarKey];
+  const avatarSrc = IMAGES.avatars[temoignage.avatarKey];
 
   return (
     <div
@@ -166,8 +192,8 @@ function AvatarWithFallback({ temoignage }: { temoignage: Temoignage }) {
     >
       {!imgError ? (
         <Image
-          src={unsplashUrl(photo.id, 200, 80)}
-          alt={photo.alt}
+          src={avatarSrc}
+          alt={`Portrait de ${temoignage.prenom}`}
           fill
           sizes="56px"
           onError={() => setImgError(true)}
