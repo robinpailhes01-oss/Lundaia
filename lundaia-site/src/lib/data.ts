@@ -329,7 +329,91 @@ export const TIER_LABEL: Record<Tier, string> = {
 
 export const COULEURS = couleurs;
 
+export const CHARMS = charms;
+
 export const PRODUITS: Produit[] = featuredProducts.map((p) => ({
   ...p,
   featured: true,
 }));
+
+/* ============================================================
+ *  Formats de bandana
+ * ============================================================ */
+
+export type FormatId = "carre" | "reversible";
+
+export interface FormatBandana {
+  id: FormatId;
+  nom: string;
+  court: string;
+  description: string;
+  prixMin: number;
+  tier: Tier;
+}
+
+export const FORMATS: FormatBandana[] = [
+  {
+    id: "carre",
+    nom: "Bandana carré 90×90",
+    court: "Carré 90×90",
+    description: "Le carré classique à nouer. Infini dans ses styles.",
+    prixMin: 25,
+    tier: "essentiel",
+  },
+  {
+    id: "reversible",
+    nom: "Bandeau réversible",
+    court: "Bandeau réversible",
+    description:
+      "Côté uni + côté imprimé. Deux humeurs, un seul accessoire.",
+    prixMin: 35,
+    tier: "signature",
+  },
+];
+
+export const getFormat = (id: FormatId | null): FormatBandana | undefined =>
+  FORMATS.find((f) => f.id === id);
+
+/* ============================================================
+ *  Chakras — liste "canonique" pour l'onglet chakra du configurateur
+ * ============================================================ */
+
+export interface Chakra {
+  nom: string;
+  sousTitre: string;
+  principal: string;
+}
+
+export const CHAKRAS_LIST: Chakra[] = [
+  { nom: "Muladhara", sousTitre: "Racine", principal: "#C26348" },
+  { nom: "Manipura", sousTitre: "Plexus solaire", principal: "#B8892A" },
+  { nom: "Anahata", sousTitre: "Cœur", principal: "#7D8F6E" },
+  { nom: "Vishuddha", sousTitre: "Gorge", principal: "#A8B5C8" },
+  { nom: "Ajna", sousTitre: "Troisième œil", principal: "#9B8BB0" },
+  { nom: "Sahasrara", sousTitre: "Couronne", principal: "#F7F2EA" },
+];
+
+export const getCouleursByChakra = (chakraNom: string): Couleur[] =>
+  COULEURS.filter((c) => c.chakra === chakraNom);
+
+/* ============================================================
+ *  Signes astrologiques
+ * ============================================================ */
+
+export const SIGNES: string[] = [
+  "Bélier",
+  "Taureau",
+  "Gémeaux",
+  "Cancer",
+  "Lion",
+  "Vierge",
+  "Balance",
+  "Scorpion",
+  "Sagittaire",
+  "Capricorne",
+  "Verseau",
+  "Poissons",
+];
+
+export const getCouleursBySigne = (signe: string): Couleur[] =>
+  COULEURS.filter((c) => c.signes.includes(signe));

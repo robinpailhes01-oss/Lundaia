@@ -15,11 +15,12 @@
  */
 
 import { create } from "zustand";
-import type { Tier } from "./data";
+import type { FormatId, Tier } from "./data";
 
 export type Etape = 1 | 2 | 3 | 4 | 5;
 
-export type Format = "carre" | "rectangle" | "long";
+/** Alias local — source of truth côté données : `FormatId` dans data.ts. */
+export type Format = FormatId;
 
 const MAX_CHARMS = 3;
 
