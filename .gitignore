@@ -1,0 +1,44 @@
+# Données de marché (fichiers lourds — ne pas commiter)
+backtest_py/data/*.csv
+backtest_py/data/*.zip
+backtest_py/data/*.gz
+
+# Rapports générés (sauf si on veut les versionner)
+# backtest_py/reports/*.csv
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Node (pour le site lundaia-site)
+lundaia-site/node_modules/
+lundaia-site/.next/
+lundaia-site/out/
+lundaia-site/.env.local
+lundaia-site/.env*.local
+
+# Logs
+*.log
+npm-debug.log*
