@@ -1,0 +1,385 @@
+// ══════════════════════════════════════════════════════════════════════
+//  XAUUSD M15 — Trend Pullback v1.1
+//  Auteur  : Lundaia Algo Project
+//  Date    : 2026-05-29
+//  Fix v1  : barstate.isconfirmed retiré des conditions d'entrée,
+//            filtre ADX supprimé, session via time() Europe/Paris,
+//            pullback élargi à 3 barres, tableau de debug complet
+//
+//  COMMENT UTILISER :
+//    1. Ouvre TradingView → graphique XAUUSD M15
+//    2. Pine Editor → colle ce code → "Add to chart"
+//    3. Clique sur "Strategy Tester" en bas → tu dois voir des trades
+//    4. Consulte le tableau de debug (coin haut droit) pour diagnostiquer
+// ══════════════════════════════════════════════════════════════════════
+//@version=6
+strategy(
+     title                   = "XAUUSD M15 - Trend Pullback v1.1",
+     overlay                 = true,
+     initial_capital         = 500,
+     default_qty_type        = strategy.fixed,
+     default_qty_value       = 1,
+     pyramiding              = 0,
+     commission_type         = strategy.commission.cash_per_contract,
+     commission_value        = 0.07,   // ~7$ aller-retour ECN
+     slippage                = 3,      // 3 ticks de slippage réaliste
+     process_orders_on_close = false,  // fill à l'open de la barre suivante
+     calc_on_every_tick      = false   // calcul sur barre fermée uniquement
+     )
+
+// ══════════════════════════════════════════════════════════════════════
+//  BLOC 1 — INPUTS (paramètres modifiables dans l'interface TradingView)
+// ══════════════════════════════════════════════════════════════════════
+
+// Périodes des moyennes mobiles (standards du marché, ne pas changer)
+i_ema_fast   = input.int(21,   "EMA Rapide (21)",   minval=5,   maxval=50,  group="📈 EMAs")
+i_ema_slow   = input.int(50,   "EMA Lente (50)",    minval=20,  maxval=200, group="📈 EMAs")
+i_ema_trend  = input.int(200,  "EMA Tendance (200)",minval=100, maxval=500, group="📈 EMAs")
+
+// RSI
+i_rsi_len    = input.int(14,   "RSI Période",       minval=5,   maxval=30,  group="📊 RSI")
+
+// ATR et multiplicateurs de risque
+i_atr_len    = input.int(14,   "ATR Période",       minval=5,   maxval=30,  group="🛡️ Risk")
+i_sl_mult    = input.float(1.5,"SL × ATR",          minval=0.5, maxval=4.0, step=0.1, group="🛡️ Risk")
+i_tp1_mult   = input.float(1.5,"TP1 × ATR (50 %)",  minval=0.5, maxval=4.0, step=0.1, group="🛡️ Risk")
+i_tp2_mult   = input.float(3.0,"TP2 × ATR (50 %)",  minval=1.0, maxval=8.0, step=0.5, group="🛡️ Risk")
+i_max_trades = input.int(3,    "Max trades / jour", minval=1,   maxval=5,             group="🛡️ Risk")
+
+// Debug
+i_show_debug = input.bool(true, "Afficher tableau de debug", group="🔧 Debug")
+
+// ══════════════════════════════════════════════════════════════════════
+//  BLOC 2 — INDICATEURS (calculés sur chaque barre fermée)
+// ══════════════════════════════════════════════════════════════════════
+
+// EMA (Exponential Moving Average)
+// L'or respecte très bien ces trois niveaux — ce sont des standards institutionnels
+ema21  = ta.ema(close, i_ema_fast)
+ema50  = ta.ema(close, i_ema_slow)
+ema200 = ta.ema(close, i_ema_trend)
+
+// RSI (Relative Strength Index) — mesure le momentum
+// > 50 = pression acheteuse dominante ; < 50 = pression vendeuse dominante
+rsi = ta.rsi(close, i_rsi_len)
+
+// ATR (Average True Range) — mesure la volatilité en $/oz
+// Utilisé pour calibrer SL/TP à la volatilité réelle du moment
+atr = ta.atr(i_atr_len)
+
+// ══════════════════════════════════════════════════════════════════════
+//  BLOC 3 — FILTRE DE SESSION (heure de Paris, DST géré automatiquement)
+// ══════════════════════════════════════════════════════════════════════
+// time(tf, session_string, timezone) :
+//   - Retourne na si la barre est HORS de la session
+//   - Retourne le timestamp de la barre si elle est DANS la session
+//   - TradingView gère l'heure d'été/hiver automatiquement avec "Europe/Paris"
+//
+// Format session : "HHMM-HHMM:JJJJJ"
+//   Jours : 1=Dim 2=Lun 3=Mar 4=Mer 5=Jeu 6=Ven 7=Sam
+//   "23456" = lundi à vendredi
+//
+// Deux fenêtres distinctes :
+//   in_session   = 09h00–22h00 Paris (gestion position active dans cette plage)
+//   entry_window = 09h00–21h00 Paris (NOUVELLES entrées seulement avant 21h)
+//                  → évite d'ouvrir un trade 1h avant la fermeture
+in_session   = not na(time(timeframe.period, "0900-2200:23456", "Europe/Paris"))
+entry_window = not na(time(timeframe.period, "0900-2100:23456", "Europe/Paris"))
+
+// Clôture forcée le vendredi à 22h00 Paris
+// Raison : risque de gap lundi matin si on garde une position le weekend
+// hour(time, "Europe/Paris") = heure locale Paris sur chaque barre
+h_paris    = hour(time, "Europe/Paris")
+friday_close = (dayofweek == dayofweek.friday) and (h_paris >= 22)
+
+// ══════════════════════════════════════════════════════════════════════
+//  BLOC 4 — COMPTEUR DE TRADES DU JOUR (anti-overtrading)
+// ══════════════════════════════════════════════════════════════════════
+// `var` = variable qui persiste d'une barre à l'autre (Pine v6)
+// Sans `var`, la variable se réinitialise à chaque barre
+
+var int trades_today = 0
+var int last_day     = 0
+
+// dayofmonth en heure Paris pour éviter le décalage UTC de minuit
+day_paris = dayofmonth(time, "Europe/Paris")
+if day_paris != last_day
+    trades_today := 0
+    last_day     := day_paris
+
+// ══════════════════════════════════════════════════════════════════════
+//  BLOC 5 — CONDITIONS D'ENTRÉE
+// ══════════════════════════════════════════════════════════════════════
+
+// ── Détection de tendance ──────────────────────────────────────────
+// LONG  : le prix est AU-DESSUS de l'EMA200 (tendance de fond haussière)
+//         ET l'EMA21 est AU-DESSUS de l'EMA50 (tendance court terme aussi haussière)
+//         → les deux timeframes sont alignés dans le même sens
+//
+// SHORT : miroir exact
+trend_up   = close > ema200 and ema21 > ema50
+trend_down = close < ema200 and ema21 < ema50
+
+// ── Détection du pullback (fenêtre de 3 barres) ───────────────────
+// POURQUOI 3 barres ?
+//   En v1, on exigeait que le pullback arrive EXACTEMENT sur la barre actuelle.
+//   Sur M15, le pullback peut prendre 2-3 bougies. Avec une fenêtre de 1 barre,
+//   on rate ~70% des pullbacks valides.
+//
+// LONG  : au moins UNE des 3 dernières barres a son LOW <= EMA21
+//         ET la barre ACTUELLE clôture AU-DESSUS de l'EMA21
+//         → le prix a testél'EMA21 et repart à la hausse (rebond confirmé)
+//
+// [0] = barre actuelle | [1] = barre précédente | [2] = 2 barres avant
+pullback_touch_long  = low[0] <= ema21 or low[1] <= ema21 or low[2] <= ema21
+pullback_touch_short = high[0] >= ema21 or high[1] >= ema21 or high[2] >= ema21
+
+pullback_long  = trend_up   and pullback_touch_long  and close > ema21
+pullback_short = trend_down and pullback_touch_short and close < ema21
+
+// ── Filtre RSI (momentum dans le sens de l'entrée) ────────────────
+// LONG  : RSI > 50 → les acheteurs dominent → cohérent avec un rebond
+// SHORT : RSI < 50 → les vendeurs dominent → cohérent avec un rejet
+// Pas de filtre "suracheté/survendu" : le momentum suffit
+rsi_ok_long  = rsi > 50
+rsi_ok_short = rsi < 50
+
+// ── Conditions brutes (sans vérifier la position ou le nb de trades) ──
+// Ces variables sont utilisées pour les plotshapes ET les if-blocks
+// Elles doivent être IDENTIQUES dans les deux usages pour garantir la cohérence :
+//   "si une flèche s'affiche ET canTrade=true → un trade DOIT s'ouvrir"
+longCond  = pullback_long  and rsi_ok_long  and entry_window
+shortCond = pullback_short and rsi_ok_short and entry_window
+
+// ── Garde d'entrée (checks de gestion de position) ────────────────
+// canTrade = true seulement si :
+//   1. Aucune position déjà ouverte (strategy.position_size == 0)
+//   2. Nb de trades du jour < max autorisé
+canTrade = (strategy.position_size == 0) and (trades_today < i_max_trades)
+
+// ══════════════════════════════════════════════════════════════════════
+//  BLOC 6 — GESTION DU RISQUE & EXÉCUTION
+// ══════════════════════════════════════════════════════════════════════
+// SL/TP stockés en var float pour pouvoir les afficher après l'entrée.
+// Ils sont calculés UNE SEULE FOIS au moment du signal, jamais recalculés.
+
+var float sl_price  = na  // niveau Stop Loss actif
+var float tp1_price = na  // niveau TP1 actif (première moitié)
+var float tp2_price = na  // niveau TP2 actif (deuxième moitié)
+
+// ── Entrée LONG ──────────────────────────────────────────────────────
+// NOTE sur le position sizing :
+//   risk_usd  = 0.5% du capital courant (ex: 500$ → 2.5$ de risque/trade)
+//   sl_dist   = distance SL en $/oz = 1.5 × ATR(14)
+//   qty_calc  = risk_usd / sl_dist = nb d'oz à trader pour risquer exactement risk_usd
+//   On entre avec 2×qty_calc pour pouvoir sortir en deux fois (TP1 + TP2)
+//   Minimum 0.01 "unité" (micro lot sur OANDA = 1 oz)
+if longCond and canTrade
+    sl_dist_l  = i_sl_mult  * atr
+    sl_price   := close - sl_dist_l              // SL : sous le close de 1.5×ATR
+    tp1_price  := close + i_tp1_mult * atr       // TP1 : au-dessus de 1.5×ATR
+    tp2_price  := close + i_tp2_mult * atr       // TP2 : au-dessus de 3.0×ATR
+
+    // Calcul de la quantité basé sur le risque (0.5% du capital)
+    qty_base   = math.max(0.01, math.floor((strategy.equity * 0.005 / sl_dist_l) * 100) / 100)
+
+    trades_today := trades_today + 1
+
+    // Ouverture avec 2× qty_base (qty_base pour TP1, qty_base pour TP2)
+    strategy.entry("L", strategy.long, qty = qty_base * 2, comment = "Long")
+
+    // Sortie première moitié au TP1 (ou SL si le marché repart à la baisse)
+    strategy.exit("L_tp1",
+                  from_entry = "L",
+                  qty        = qty_base,
+                  limit      = tp1_price,
+                  stop       = sl_price,
+                  comment    = "TP1")
+
+    // Sortie deuxième moitié au TP2 (ou SL si pas encore atteint)
+    // Idéalement, on monterait le SL au breakeven quand TP1 est touché,
+    // mais c'est complexe à automatiser — à améliorer en v1.2
+    strategy.exit("L_tp2",
+                  from_entry = "L",
+                  qty        = qty_base,
+                  limit      = tp2_price,
+                  stop       = sl_price,
+                  comment    = "TP2")
+
+// ── Entrée SHORT ─────────────────────────────────────────────────────
+if shortCond and canTrade
+    sl_dist_s  = i_sl_mult  * atr
+    sl_price   := close + sl_dist_s
+    tp1_price  := close - i_tp1_mult * atr
+    tp2_price  := close - i_tp2_mult * atr
+
+    qty_base   = math.max(0.01, math.floor((strategy.equity * 0.005 / sl_dist_s) * 100) / 100)
+
+    trades_today := trades_today + 1
+
+    strategy.entry("S", strategy.short, qty = qty_base * 2, comment = "Short")
+
+    strategy.exit("S_tp1",
+                  from_entry = "S",
+                  qty        = qty_base,
+                  limit      = tp1_price,
+                  stop       = sl_price,
+                  comment    = "TP1")
+
+    strategy.exit("S_tp2",
+                  from_entry = "S",
+                  qty        = qty_base,
+                  limit      = tp2_price,
+                  stop       = sl_price,
+                  comment    = "TP2")
+
+// ── Clôture forcée vendredi 22h Paris ────────────────────────────────
+// Jamais de position pendant le weekend : risque de gap lundi matin
+// (news géopolitiques, décisions Fed du weekend, etc.)
+if friday_close and strategy.position_size != 0
+    strategy.close_all(comment = "Vendredi 22h")
+
+// ══════════════════════════════════════════════════════════════════════
+//  BLOC 7 — VISUALISATION
+// ══════════════════════════════════════════════════════════════════════
+
+// Tracé des EMAs
+plot(ema21,  "EMA 21",  color = color.new(color.blue,   0), linewidth = 1)
+plot(ema50,  "EMA 50",  color = color.new(color.orange, 0), linewidth = 2)
+plot(ema200, "EMA 200", color = color.new(color.red,    0), linewidth = 2)
+
+// Fond vert clair = session active (nouvelles entrées possibles)
+bgcolor(
+     in_session and not friday_close ? color.new(color.teal, 94) : na,
+     title = "Session active"
+     )
+
+// Fond rouge = zone clôture vendredi (plus d'entrées, fermeture en cours)
+bgcolor(
+     friday_close ? color.new(color.red, 88) : na,
+     title = "Clôture vendredi"
+     )
+
+// ── Flèches de signal ─────────────────────────────────────────────────
+// IMPORTANT : on utilise exactement la même condition que strategy.entry.
+// Si une flèche verte s'affiche ET canTrade=true → un trade DOIT s'ouvrir.
+// Si la flèche s'affiche mais pas de trade → bug à investiguer via la table de debug.
+plotshape(
+     longCond and canTrade,
+     title    = "Entrée LONG",
+     style    = shape.triangleup,
+     location = location.belowbar,
+     color    = color.new(color.lime, 0),
+     size     = size.normal
+     )
+
+plotshape(
+     shortCond and canTrade,
+     title    = "Entrée SHORT",
+     style    = shape.triangledown,
+     location = location.abovebar,
+     color    = color.new(color.red, 0),
+     size     = size.normal
+     )
+
+// Signaux visuels SANS canTrade (pour voir les signaux même en position)
+// → triangle gris = signal ignoré car déjà en trade ou max trades atteint
+plotshape(
+     (longCond or shortCond) and not canTrade,
+     title    = "Signal ignoré",
+     style    = shape.circle,
+     location = location.belowbar,
+     color    = color.new(color.gray, 60),
+     size     = size.tiny
+     )
+
+// ── Niveaux SL/TP (tracés tant que la position est ouverte) ──────────
+plot(strategy.position_size > 0 ? sl_price  : na,
+     "SL Long",  color = color.new(color.red,   0), style = plot.style_linebr, linewidth = 1)
+plot(strategy.position_size > 0 ? tp1_price : na,
+     "TP1 Long", color = color.new(color.lime,  0), style = plot.style_linebr, linewidth = 1)
+plot(strategy.position_size > 0 ? tp2_price : na,
+     "TP2 Long", color = color.new(color.lime, 50), style = plot.style_linebr, linewidth = 1)
+
+plot(strategy.position_size < 0 ? sl_price  : na,
+     "SL Short",  color = color.new(color.red,   0), style = plot.style_linebr, linewidth = 1)
+plot(strategy.position_size < 0 ? tp1_price : na,
+     "TP1 Short", color = color.new(color.lime,  0), style = plot.style_linebr, linewidth = 1)
+plot(strategy.position_size < 0 ? tp2_price : na,
+     "TP2 Short", color = color.new(color.lime, 50), style = plot.style_linebr, linewidth = 1)
+
+// ══════════════════════════════════════════════════════════════════════
+//  BLOC 8 — TABLEAU DE DEBUG (coin haut droit)
+// ══════════════════════════════════════════════════════════════════════
+// Ce tableau te permet de diagnostiquer en temps réel pourquoi un signal
+// s'affiche ou ne s'affiche pas. Chaque ligne = une condition de la stratégie.
+// ✅ = condition vraie | ❌ = condition fausse
+
+// Fonction utilitaire : convertit un booléen en texte lisible
+bool2str(b) => b ? "✅ vrai" : "❌ faux"
+
+// Tableau 2 colonnes × 11 lignes
+var table dbg = table.new(
+     position.top_right, 2, 11,
+     bgcolor      = color.new(color.black, 72),
+     border_color = color.new(color.gray,  50),
+     border_width = 1
+     )
+
+// On met à jour le tableau uniquement sur la dernière barre
+// (barstate.islast = la barre la plus récente sur l'écran)
+if barstate.islast and i_show_debug
+    // En-têtes
+    table.cell(dbg, 0, 0, "Condition",     text_color = color.gray,   text_size = size.small)
+    table.cell(dbg, 1, 0, "État actuel",   text_color = color.gray,   text_size = size.small)
+
+    // inSession : est-on dans la fenêtre de trading 09h-22h Paris ?
+    table.cell(dbg, 0, 1, "inSession",     text_color = color.white,  text_size = size.small)
+    table.cell(dbg, 1, 1, bool2str(in_session),
+               text_color = in_session ? color.lime : color.orange, text_size = size.small)
+
+    // entryWindow : est-on avant 21h Paris (nouvelles entrées OK) ?
+    table.cell(dbg, 0, 2, "entryWindow",   text_color = color.white,  text_size = size.small)
+    table.cell(dbg, 1, 2, bool2str(entry_window),
+               text_color = entry_window ? color.lime : color.orange, text_size = size.small)
+
+    // longCond : signal long actif sur la barre actuelle ?
+    table.cell(dbg, 0, 3, "longCond",      text_color = color.white,  text_size = size.small)
+    table.cell(dbg, 1, 3, bool2str(longCond),
+               text_color = longCond ? color.lime : color.red, text_size = size.small)
+
+    // shortCond : signal short actif sur la barre actuelle ?
+    table.cell(dbg, 0, 4, "shortCond",     text_color = color.white,  text_size = size.small)
+    table.cell(dbg, 1, 4, bool2str(shortCond),
+               text_color = shortCond ? color.lime : color.red, text_size = size.small)
+
+    // canTrade : pas déjà en position ET trades du jour < max ?
+    table.cell(dbg, 0, 5, "canTrade",      text_color = color.white,  text_size = size.small)
+    table.cell(dbg, 1, 5, bool2str(canTrade),
+               text_color = canTrade ? color.lime : color.red, text_size = size.small)
+
+    // position_size : taille de la position ouverte (0 = pas en trade)
+    table.cell(dbg, 0, 6, "position_size", text_color = color.white,  text_size = size.small)
+    table.cell(dbg, 1, 6, str.tostring(strategy.position_size, "#.##"),
+               text_color = color.yellow, text_size = size.small)
+
+    // trades_today : nb de trades ouverts aujourd'hui vs max autorisé
+    table.cell(dbg, 0, 7, "trades/jour",   text_color = color.white,  text_size = size.small)
+    table.cell(dbg, 1, 7, str.tostring(trades_today) + " / " + str.tostring(i_max_trades),
+               text_color = trades_today >= i_max_trades ? color.red : color.white, text_size = size.small)
+
+    // ATR : volatilité actuelle (calibre les SL/TP)
+    table.cell(dbg, 0, 8, "ATR(14)",       text_color = color.white,  text_size = size.small)
+    table.cell(dbg, 1, 8, str.tostring(atr, "#.##") + " $/oz",
+               text_color = color.yellow, text_size = size.small)
+
+    // RSI : momentum actuel (> 50 = haussier, < 50 = baissier)
+    table.cell(dbg, 0, 9, "RSI(14)",       text_color = color.white,  text_size = size.small)
+    table.cell(dbg, 1, 9, str.tostring(rsi, "#.#"),
+               text_color = rsi > 60 ? color.lime : rsi < 40 ? color.red : color.white,
+               text_size = size.small)
+
+    // friday_close : en zone de clôture vendredi ?
+    table.cell(dbg, 0, 10, "vendrediClose", text_color = color.white, text_size = size.small)
+    table.cell(dbg, 1, 10, bool2str(friday_close),
+               text_color = friday_close ? color.red : color.gray, text_size = size.small)

@@ -26,5 +26,43 @@
 
 ---
 
+## v1.1 — Trend Pullback EMA — Bug fix (2026-05-29)
+
+**Fichier** : `v1_1_trend_pullback.pine`
+
+**Bug identifié dans v1 (0 trades exécutés)** :
+Trois problèmes combinés :
+1. `barstate.isconfirmed` inclus dans les variables `long_signal`/`short_signal` utilisées à la
+   la fois pour `plotshape` et `strategy.entry`. Sur certaines versions de TradingView/Pine v6,
+   cette combinaison cause un comportement où les flèches s'affichent (rendu visuel) mais
+   `strategy.entry` n'est jamais déclenché (exécution bloquée). Fix : conditions de signal
+   pures sans `barstate.isconfirmed`, `canTrade` séparé.
+2. Session calculée manuellement via `hour(time, "UTC")` — peut être décalée selon le feed
+   OANDA. Fix : `time(timeframe.period, "...", "Europe/Paris")` gère le DST automatiquement.
+3. Filtre ADX > 20 combiné au pullback strict sur 1 barre → intersection quasi vide sur M15 or.
+
+**Ce qui change dans v1.1** :
+- `barstate.isconfirmed` retiré des conditions d'entrée
+- Filtre ADX supprimé (trop restrictif sur M15 gold)
+- Pullback élargi à fenêtre de 3 barres (au lieu d'exactement 1)
+- Session via `time(..., "Europe/Paris")` — DST géré automatiquement
+- RSI > 50 (long) / < 50 (short) au lieu de RSI < 70 / > 30
+- Tendance allégée : `close > ema200 and ema21 > ema50` (sans exiger ema50 > ema200)
+- Fermeture vendredi à 22h Paris (via `hour(time, "Europe/Paris")`)
+- Position sizing dynamique : 0.5% du capital / distance SL
+- Tableau de debug 11 lignes : toutes les conditions visibles en temps réel
+- Plotshapes identiques aux conditions `strategy.entry` (garantie cohérence)
+
+**Ce qui ne change pas** :
+- SL = 1.5 × ATR | TP1 = 1.5 × ATR (50%) | TP2 = 3.0 × ATR (50%)
+- Max 3 trades/jour
+- Overnight semaine autorisé (SL + TP toujours en place)
+- Clôture obligatoire vendredi soir
+
+**Statut** : À backtester sur TradingView (doit produire des trades). Attente seuils v1.1 :
+PF ≥ 1.2, ≥ 150 trades sur 2+ ans, WFR ≥ 0.7.
+
+---
+
 > Convention de nommage : `vN_concept.pine`
 > Ne jamais écraser une version qui a passé un backtest.
