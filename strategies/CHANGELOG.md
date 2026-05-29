@@ -64,5 +64,28 @@ PF ≥ 1.2, ≥ 150 trades sur 2+ ans, WFR ≥ 0.7.
 
 ---
 
+## v1.2 — Trend Pullback — Plus de trades (2026-05-29)
+
+**Fichier** : `v1_2_trend_pullback.pine`
+
+**Problème v1.1** : 14 trades en 6 mois (0.1/jour). Cause : RSI > 50 bloque les vrais
+pullbacks (pendant un pullback, le RSI baisse naturellement sous 50) + fenêtre 3 barres
+trop courte pour les pullbacks en 2 temps.
+
+**Changements v1.2** :
+- RSI supprimé des conditions d'entrée (gardé dans la table de debug en lecture seule)
+- Fenêtre de pullback : 3 → 5 barres (input ajustable)
+- Max trades/jour : 3 → 5 (input ajustable)
+- Risque/trade : 0.5 % → 1 % du capital (Robin accepte plus de risque)
+- Fenêtre de pullback en input (`i_pb_window`) pour faciliter les tests futurs
+
+**Ce qui ne change pas** : tendance (EMA21/50/200), SL/TP ATR, session Paris,
+fermeture vendredi 22h, overnight autorisé.
+
+**Statut** : À backtester. Attend ≥ 50 trades sur la période disponible
+pour évaluation préliminaire, ≥ 150 pour validation complète.
+
+---
+
 > Convention de nommage : `vN_concept.pine`
 > Ne jamais écraser une version qui a passé un backtest.
