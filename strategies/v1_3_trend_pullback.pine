@@ -106,17 +106,12 @@ trend_down = close < ema200 and ema21 < ema50
 // NOTE : on compare tous les lows historiques à la valeur ACTUELLE de
 //        l'EMA21 (ema21 sans index). C'est ce que faisait v1.1 et qui
 //        a produit 14 trades / PF 1.58. On garde cette logique.
-pb_touch_long  = low    <= ema21
-              or low[1] <= ema21
-              or low[2] <= ema21
-              or low[3] <= ema21
-              or low[4] <= ema21
-
-pb_touch_short = high    >= ema21
-              or high[1] >= ema21
-              or high[2] >= ema21
-              or high[3] >= ema21
-              or high[4] >= ema21
+// En Pine Script v6, l'opérateur `or` doit être EN FIN de ligne pour
+// indiquer une continuation — jamais en début. Sinon chaque ligne est
+// traitée comme une expression indépendante et la variable ne reçoit
+// que la première condition. Toute la chaîne est sur UNE seule ligne.
+pb_touch_long  = low <= ema21 or low[1] <= ema21 or low[2] <= ema21 or low[3] <= ema21 or low[4] <= ema21
+pb_touch_short = high >= ema21 or high[1] >= ema21 or high[2] >= ema21 or high[3] >= ema21 or high[4] >= ema21
 
 pullback_long  = trend_up   and pb_touch_long  and close > ema21
 pullback_short = trend_down and pb_touch_short and close < ema21
