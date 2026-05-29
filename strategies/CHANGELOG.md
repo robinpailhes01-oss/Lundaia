@@ -87,5 +87,27 @@ pour évaluation préliminaire, ≥ 150 pour validation complète.
 
 ---
 
+## v1.3 — Trend Pullback — Bugfix boucle for (2026-05-29)
+
+**Fichier** : `v1_3_trend_pullback.pine`
+
+**Bug v1.2** : 2 trades, 0 wins, PF=0. Cause : la boucle `for` avec `:=` sur
+variable non-`var` dans un bloc `if` imbriqué ne met pas à jour la variable
+externe en Pine Script v6. `_pb_long` / `_pb_short` restaient toujours `false`
+→ presque 0 signal.
+
+**Correction v1.3** : boucle supprimée, remplacée par OU explicites sur 5 barres
+(même approche que v1.1 qui fonctionnait, étendue de 3 à 5 barres).
+
+**Changements actifs vs v1.1** :
+- RSI supprimé (idem v1.2)
+- Fenêtre pullback : 3 → 5 barres (OU explicite, pas de boucle)
+- Max trades/jour : 3 → 5
+- Risque/trade : 0.5 % → 1 %
+
+**Statut** : À backtester. Attend ≥ 30 trades sur la période disponible.
+
+---
+
 > Convention de nommage : `vN_concept.pine`
 > Ne jamais écraser une version qui a passé un backtest.
