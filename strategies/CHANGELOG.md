@@ -109,5 +109,21 @@ externe en Pine Script v6. `_pb_long` / `_pb_short` restaient toujours `false`
 
 ---
 
+## v2 — EMA Cross (2026-06-02)
+
+**Fichier** : `v2_ema_cross.pine`
+
+**Concept** : Croisement EMA21/EMA50 dans le sens de l'EMA200.
+- LONG  : EMA21 croise au-dessus EMA50 ET close > EMA200
+- SHORT : EMA21 croise en dessous EMA50 ET close < EMA200
+
+**Avantage vs v1.x** : `ta.crossover`/`ta.crossunder` = événement 1 barre → pas de boucle, pas de bug Pine v6.
+
+**Risk** : SL=1.5×ATR | TP1=2.0×ATR (50%) | TP2=4.0×ATR (50%) | 3 trades/j | 1% risque
+
+**Statut** : À backtester.
+
+---
+
 > Convention de nommage : `vN_concept.pine`
 > Ne jamais écraser une version qui a passé un backtest.

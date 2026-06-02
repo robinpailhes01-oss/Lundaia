@@ -1,0 +1,214 @@
+// ══════════════════════════════════════════════════════════════════════
+//  XAUUSD M15 — EMA Cross v2
+//  Auteur  : Lundaia Algo Project
+//  Date    : 2026-06-02
+//
+//  Concept : croisement EMA21/EMA50 dans le sens de l'EMA200.
+//    - LONG  : EMA21 croise au-dessus EMA50  ET  close > EMA200
+//    - SHORT : EMA21 croise en dessous EMA50 ET  close < EMA200
+//
+//  Avantage vs v1.x :
+//    - ta.crossover/ta.crossunder = événement 1 barre → pas de boucle,
+//      pas de fenêtre multi-barres, pas de bug Pine v6
+//    - Signal rare mais propre (seule la barre du croisement déclenche)
+//
+//  COMMENT UTILISER :
+//    1. TradingView → XAUUSD M15 → Pine Editor → colle → Add to chart
+//    2. Retire les anciennes versions du graphique avant d'ajouter celle-ci
+// ══════════════════════════════════════════════════════════════════════
+//@version=6
+strategy(
+     title                   = "XAUUSD M15 - EMA Cross v2",
+     overlay                 = true,
+     initial_capital         = 500,
+     default_qty_type        = strategy.fixed,
+     default_qty_value       = 1,
+     pyramiding              = 0,
+     commission_type         = strategy.commission.cash_per_contract,
+     commission_value        = 0.07,
+     slippage                = 3,
+     process_orders_on_close = false,
+     calc_on_every_tick      = false
+     )
+
+// ══════════════════════════════════════════════════════════════════════
+//  BLOC 1 — INPUTS
+// ══════════════════════════════════════════════════════════════════════
+
+i_ema_fast   = input.int(21,   "EMA Rapide (21)",    minval=5,   maxval=50,  group="📈 EMAs")
+i_ema_slow   = input.int(50,   "EMA Lente (50)",     minval=20,  maxval=200, group="📈 EMAs")
+i_ema_trend  = input.int(200,  "EMA Tendance (200)", minval=100, maxval=500, group="📈 EMAs")
+
+i_atr_len    = input.int(14,    "ATR Période",       minval=5,  maxval=30,  group="🛡️ Risk")
+i_sl_mult    = input.float(1.5, "SL × ATR",          minval=0.5, maxval=4.0, step=0.1, group="🛡️ Risk")
+i_tp1_mult   = input.float(2.0, "TP1 × ATR (50 %)",  minval=0.5, maxval=5.0, step=0.1, group="🛡️ Risk")
+i_tp2_mult   = input.float(4.0, "TP2 × ATR (50 %)",  minval=1.0, maxval=10.0,step=0.5, group="🛡️ Risk")
+i_risk_pct   = input.float(1.0, "Risque % / trade",  minval=0.1, maxval=2.0, step=0.1, group="🛡️ Risk")
+i_max_trades = input.int(3,    "Max trades / jour",  minval=1,   maxval=10,            group="🛡️ Risk")
+
+i_show_debug = input.bool(true, "Afficher tableau de debug", group="🔧 Debug")
+
+// ══════════════════════════════════════════════════════════════════════
+//  BLOC 2 — INDICATEURS
+// ══════════════════════════════════════════════════════════════════════
+
+ema21  = ta.ema(close, i_ema_fast)
+ema50  = ta.ema(close, i_ema_slow)
+ema200 = ta.ema(close, i_ema_trend)
+atr    = ta.atr(i_atr_len)
+rsi    = ta.rsi(close, 14)
+
+// ══════════════════════════════════════════════════════════════════════
+//  BLOC 3 — SESSION
+// ══════════════════════════════════════════════════════════════════════
+
+in_session   = not na(time(timeframe.period, "0900-2200:23456", "Europe/Paris"))
+entry_window = not na(time(timeframe.period, "0900-2100:23456", "Europe/Paris"))
+
+h_paris      = hour(time, "Europe/Paris")
+friday_close = (dayofweek == dayofweek.friday) and (h_paris >= 22)
+
+// ══════════════════════════════════════════════════════════════════════
+//  BLOC 4 — COMPTEUR DE TRADES DU JOUR
+// ══════════════════════════════════════════════════════════════════════
+
+var int trades_today = 0
+var int last_day     = 0
+
+day_paris = dayofmonth(time, "Europe/Paris")
+if day_paris != last_day
+    trades_today := 0
+    last_day     := day_paris
+
+// ══════════════════════════════════════════════════════════════════════
+//  BLOC 5 — CONDITIONS D'ENTRÉE
+// ══════════════════════════════════════════════════════════════════════
+
+// ta.crossover(a, b) = true UNIQUEMENT sur la barre où a passe au-dessus de b
+// → événement ponctuel 1 barre, aucun risque de bug multi-barres
+cross_up   = ta.crossover(ema21,  ema50)
+cross_down = ta.crossunder(ema21, ema50)
+
+// Filtre de tendance long terme : on ne trade que dans le sens de l'EMA200
+trend_up   = close > ema200
+trend_down = close < ema200
+
+longCond  = cross_up   and trend_up   and entry_window
+shortCond = cross_down and trend_down and entry_window
+
+canTrade  = (strategy.position_size == 0) and (trades_today < i_max_trades)
+
+// ══════════════════════════════════════════════════════════════════════
+//  BLOC 6 — GESTION DU RISQUE & EXÉCUTION
+// ══════════════════════════════════════════════════════════════════════
+
+var float sl_price  = na
+var float tp1_price = na
+var float tp2_price = na
+
+if longCond and canTrade
+    sl_dist   = i_sl_mult * atr
+    sl_price  := close - sl_dist
+    tp1_price := close + i_tp1_mult * atr
+    tp2_price := close + i_tp2_mult * atr
+    qty_base  = math.max(0.01, math.floor((strategy.equity * (i_risk_pct / 100) / sl_dist) * 100) / 100)
+    trades_today := trades_today + 1
+    strategy.entry("L", strategy.long,  qty = qty_base * 2, comment = "L")
+    strategy.exit("L_tp1", from_entry = "L", qty = qty_base, limit = tp1_price, stop = sl_price, comment = "TP1")
+    strategy.exit("L_tp2", from_entry = "L", qty = qty_base, limit = tp2_price, stop = sl_price, comment = "TP2")
+
+if shortCond and canTrade
+    sl_dist   = i_sl_mult * atr
+    sl_price  := close + sl_dist
+    tp1_price := close - i_tp1_mult * atr
+    tp2_price := close - i_tp2_mult * atr
+    qty_base  = math.max(0.01, math.floor((strategy.equity * (i_risk_pct / 100) / sl_dist) * 100) / 100)
+    trades_today := trades_today + 1
+    strategy.entry("S", strategy.short, qty = qty_base * 2, comment = "S")
+    strategy.exit("S_tp1", from_entry = "S", qty = qty_base, limit = tp1_price, stop = sl_price, comment = "TP1")
+    strategy.exit("S_tp2", from_entry = "S", qty = qty_base, limit = tp2_price, stop = sl_price, comment = "TP2")
+
+if friday_close and strategy.position_size != 0
+    strategy.close_all(comment = "Ven 22h")
+
+// ══════════════════════════════════════════════════════════════════════
+//  BLOC 7 — VISUALISATION
+// ══════════════════════════════════════════════════════════════════════
+
+plot(ema21,  "EMA 21",  color = color.new(color.blue,   0), linewidth = 1)
+plot(ema50,  "EMA 50",  color = color.new(color.orange, 0), linewidth = 2)
+plot(ema200, "EMA 200", color = color.new(color.red,    0), linewidth = 2)
+
+bgcolor(in_session and not friday_close ? color.new(color.teal, 94) : na, title = "Session")
+bgcolor(friday_close ? color.new(color.red, 88) : na,                     title = "Ven close")
+
+plotshape(longCond  and canTrade,                   title = "LONG",          style = shape.triangleup,   location = location.belowbar, color = color.new(color.lime, 0),  size = size.normal)
+plotshape(shortCond and canTrade,                   title = "SHORT",         style = shape.triangledown, location = location.abovebar, color = color.new(color.red,  0),  size = size.normal)
+plotshape((longCond or shortCond) and not canTrade, title = "Signal ignoré", style = shape.circle,       location = location.belowbar, color = color.new(color.gray, 60), size = size.tiny)
+
+plot(strategy.position_size > 0 ? sl_price  : na, "SL L",  color = color.new(color.red,  0),  style = plot.style_linebr, linewidth = 1)
+plot(strategy.position_size > 0 ? tp1_price : na, "TP1 L", color = color.new(color.lime, 0),  style = plot.style_linebr, linewidth = 1)
+plot(strategy.position_size > 0 ? tp2_price : na, "TP2 L", color = color.new(color.lime, 50), style = plot.style_linebr, linewidth = 1)
+plot(strategy.position_size < 0 ? sl_price  : na, "SL S",  color = color.new(color.red,  0),  style = plot.style_linebr, linewidth = 1)
+plot(strategy.position_size < 0 ? tp1_price : na, "TP1 S", color = color.new(color.lime, 0),  style = plot.style_linebr, linewidth = 1)
+plot(strategy.position_size < 0 ? tp2_price : na, "TP2 S", color = color.new(color.lime, 50), style = plot.style_linebr, linewidth = 1)
+
+// ══════════════════════════════════════════════════════════════════════
+//  BLOC 8 — TABLEAU DE DEBUG
+// ══════════════════════════════════════════════════════════════════════
+
+bool2str(b) => b ? "✅" : "❌"
+
+var table dbg = table.new(position.top_right, 2, 12,
+     bgcolor      = color.new(color.black, 72),
+     border_color = color.new(color.gray,  50),
+     border_width = 1)
+
+if barstate.islast and i_show_debug
+    table.cell(dbg, 0, 0,  "Condition",    text_color = color.gray,  text_size = size.small)
+    table.cell(dbg, 1, 0,  "État",         text_color = color.gray,  text_size = size.small)
+
+    table.cell(dbg, 0, 1,  "inSession",    text_color = color.white, text_size = size.small)
+    table.cell(dbg, 1, 1,  bool2str(in_session),
+               text_color = in_session ? color.lime : color.orange, text_size = size.small)
+
+    table.cell(dbg, 0, 2,  "entryWindow",  text_color = color.white, text_size = size.small)
+    table.cell(dbg, 1, 2,  bool2str(entry_window),
+               text_color = entry_window ? color.lime : color.orange, text_size = size.small)
+
+    table.cell(dbg, 0, 3,  "trend_up",     text_color = color.white, text_size = size.small)
+    table.cell(dbg, 1, 3,  bool2str(trend_up),
+               text_color = trend_up ? color.lime : color.gray, text_size = size.small)
+
+    table.cell(dbg, 0, 4,  "trend_down",   text_color = color.white, text_size = size.small)
+    table.cell(dbg, 1, 4,  bool2str(trend_down),
+               text_color = trend_down ? color.lime : color.gray, text_size = size.small)
+
+    table.cell(dbg, 0, 5,  "cross_up",     text_color = color.white, text_size = size.small)
+    table.cell(dbg, 1, 5,  bool2str(cross_up),
+               text_color = cross_up ? color.lime : color.gray, text_size = size.small)
+
+    table.cell(dbg, 0, 6,  "longCond",     text_color = color.white, text_size = size.small)
+    table.cell(dbg, 1, 6,  bool2str(longCond),
+               text_color = longCond ? color.lime : color.red, text_size = size.small)
+
+    table.cell(dbg, 0, 7,  "shortCond",    text_color = color.white, text_size = size.small)
+    table.cell(dbg, 1, 7,  bool2str(shortCond),
+               text_color = shortCond ? color.lime : color.red, text_size = size.small)
+
+    table.cell(dbg, 0, 8,  "canTrade",     text_color = color.white, text_size = size.small)
+    table.cell(dbg, 1, 8,  bool2str(canTrade),
+               text_color = canTrade ? color.lime : color.red, text_size = size.small)
+
+    table.cell(dbg, 0, 9,  "trades/jour",  text_color = color.white, text_size = size.small)
+    table.cell(dbg, 1, 9,  str.tostring(trades_today) + "/" + str.tostring(i_max_trades),
+               text_color = trades_today >= i_max_trades ? color.red : color.white, text_size = size.small)
+
+    table.cell(dbg, 0, 10, "ATR",          text_color = color.white, text_size = size.small)
+    table.cell(dbg, 1, 10, str.tostring(atr, "#.##") + "$",
+               text_color = color.yellow, text_size = size.small)
+
+    table.cell(dbg, 0, 11, "RSI (info)",   text_color = color.white, text_size = size.small)
+    table.cell(dbg, 1, 11, str.tostring(rsi, "#.#"),
+               text_color = rsi > 60 ? color.lime : rsi < 40 ? color.red : color.white,
+               text_size = size.small)
